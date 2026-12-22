@@ -63,7 +63,7 @@ final class InvoiceIssuedEmailSubscriber
         $email = (new TemplatedEmail())
             ->from(new Address($fromEmail, $fromName))
             ->to($to)
-            ->subject('Wystawiono fakturę do Twojej rezerwacji')
+            ->subject('Wystawiono rozliczenie najmu do Twojej rezerwacji')
             ->htmlTemplate('emails/invoice_issued.html.twig')
             ->context([
                 'invoice' => $entity,

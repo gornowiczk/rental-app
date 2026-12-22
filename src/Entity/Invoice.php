@@ -18,7 +18,7 @@ class Invoice
     private ?int $id = null;
 
     /**
-     * Jedna faktura do jednej rezerwacji (snapshot)
+     * Jedno rozliczenie do jednej rezerwacji (snapshot)
      * Nie musisz dodawać nic w Reservation.php
      */
     #[ORM\OneToOne(targetEntity: Reservation::class)]
@@ -34,7 +34,7 @@ class Invoice
     #[ORM\Column(name: 'sale_date', type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $saleDate;
 
-    // --- Sprzedawca (CarRental) snapshot ---
+    // --- Wynajmujący (właściciel auta) snapshot ---
     #[ORM\Column(name: 'seller_name', type: Types::STRING, length: 255)]
     private string $sellerName;
 
@@ -50,7 +50,7 @@ class Invoice
     #[ORM\Column(name: 'seller_iban', type: Types::STRING, length: 64, nullable: true)]
     private ?string $sellerIban = null;
 
-    // --- Nabywca snapshot ---
+    // --- Najemca snapshot ---
     #[ORM\Column(name: 'buyer_name', type: Types::STRING, length: 255)]
     private string $buyerName;
 

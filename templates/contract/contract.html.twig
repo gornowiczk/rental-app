@@ -222,7 +222,7 @@
 <body>
 {% set renterName = ((reservation.user.firstName|default('') ~ ' ' ~ reservation.user.lastName|default(''))|trim) %}
 {% set ownerName = ((reservation.car.owner.firstName|default('') ~ ' ' ~ reservation.car.owner.lastName|default(''))|trim) %}
-{% set phone = reservation.phoneNumber|default(reservation.user.phoneNumber|default('—')) %}
+{% set phone = reservation.phoneNumber|default(reservation.user.phone|default('—')) %}
 {% set address = reservation.user.address|default('—') %}
 {% set rentalLocation = reservation.rentalLocation|default('—') %}
 
@@ -319,7 +319,7 @@
                             </tr>
                             <tr>
                                 <td class="label">Telefon:</td>
-                                <td class="value">{{ reservation.car.owner.phoneNumber|default('—') }}</td>
+                                <td class="value">{{ reservation.car.owner.phone|default('—') }}</td>
                             </tr>
                             <tr>
                                 <td class="label">Adres:</td>
@@ -338,7 +338,7 @@
             <div class="financial-row">Liczba dób najmu: <strong>{{ days }}</strong></div>
             <div class="financial-row">Cena za dobę: <strong>{{ pricePerDay|number_format(2, ',', ' ') }} zł</strong></div>
             <div class="financial-row highlight">Łączna kwota najmu: {{ total|number_format(2, ',', ' ') }} zł</div>
-            <div class="financial-row">Faktura: <strong>{{ reservation.wantsInvoice ? 'Tak' : 'Nie' }}</strong></div>
+            <div class="financial-row">Dokument rozliczenia najmu: <strong>{{ reservation.wantsInvoice ? 'Tak' : 'Nie' }}</strong></div>
             <div class="financial-row" style="margin-top: 10px;">
                 Kaucja pobrana przy wydaniu pojazdu:
                 <span class="deposit-line"></span> zł

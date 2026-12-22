@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Repository\CarRepository;
+use App\Repository\InvoiceRepository;
 use App\Repository\ReservationRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,7 +17,8 @@ final class OwnerController extends AbstractController
     #[Route('/dashboard', name: 'app_owner_dashboard', methods: ['GET'])]
     public function dashboard(
         ReservationRepository $reservationRepository,
-        CarRepository $carRepository
+        CarRepository $carRepository,
+        InvoiceRepository $invoiceRepository
     ): Response {
         $user = $this->getUser();
 
@@ -63,7 +65,7 @@ final class OwnerController extends AbstractController
 
         $invoiceExistsMap = [];
         foreach ($recentReservations as $reservation) {
-            $invoiceExistsMap[$reservation->getId()] = false;
+            $invoiceExistsMap[$reservation->getId()] = $invoiceRepository->findOneByReservationId((int) $reservation->getId()) !== null;
         }
 
         $today = new \DateTimeImmutable('today');

@@ -10,6 +10,7 @@ use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use App\Entity\User;
+use Symfony\Component\Validator\Constraints as Assert;
 
 class UserEditType extends AbstractType
 {
@@ -47,7 +48,14 @@ class UserEditType extends AbstractType
                 'label' => 'Nowe hasło (opcjonalnie)',
                 'required' => false,
                 'mapped' => false,
-                'attr' => ['class' => 'form-control', 'placeholder' => 'Wpisz nowe hasło, aby je zmienić']
+                'attr' => ['class' => 'form-control', 'placeholder' => 'Wpisz nowe hasło, aby je zmienić'],
+                'constraints' => [
+                    new Assert\Length(
+                        min: 12,
+                        max: 4096,
+                        minMessage: 'Hasło powinno mieć co najmniej {{ limit }} znaków.'
+                    ),
+                ],
             ]);
     }
 

@@ -1,13 +1,13 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Umowy i faktury{% endblock %}
+{% block title %}Umowy i rozliczenia{% endblock %}
 
 {% block body %}
     <div class="container mt-4">
-        <h1>📑 Moje umowy i faktury</h1>
+        <h1>📑 Moje umowy i rozliczenia</h1>
 
         {% if reservations is empty %}
-            <div class="alert alert-info">Nie masz jeszcze wygenerowanych umów ani faktur.</div>
+            <div class="alert alert-info">Nie masz jeszcze wygenerowanych umów ani rozliczeń.</div>
         {% else %}
             <table class="table table-striped">
                 <thead>
@@ -26,7 +26,7 @@
                         <td>{{ r.status|capitalize }}</td>
                         <td>
                             <a class="btn btn-sm btn-primary" href="{{ path('app_contract_generate', {'id': r.id}) }}">📄 Pobierz umowę</a>
-                            <a class="btn btn-sm btn-secondary" href="#">💰 Pobierz fakturę</a>
+                            <a class="btn btn-sm btn-secondary" href="#">💰 Pobierz rozliczenie</a>
                         </td>
                     </tr>
                 {% endfor %}

@@ -77,7 +77,7 @@ final class CarController extends AbstractController
         $car = $carRepository->find($id);
 
         if (!$car) {
-            throw $this->createNotFoundException('Samochod nie zostal znaleziony.');
+            throw $this->createNotFoundException('Samochód nie został znaleziony.');
         }
 
         $isOwner = $this->getUser()
@@ -149,9 +149,10 @@ final class CarController extends AbstractController
 
         foreach ($reservations as $reservation) {
             $events[] = [
-                'title' => 'Zajete',
+                'title' => 'Zajęte',
+                // Data końcowa jest wyłączna: w dniu zwrotu można rozpocząć kolejny wynajem.
                 'start' => $reservation->getStartDate()->format('Y-m-d'),
-                'end' => (clone $reservation->getEndDate())->modify('+1 day')->format('Y-m-d'),
+                'end' => $reservation->getEndDate()->format('Y-m-d'),
                 'color' => '#dc3545',
             ];
         }
@@ -211,11 +212,11 @@ final class CarController extends AbstractController
                 $em->persist($car);
                 $em->flush();
 
-                $this->addFlash('success', 'Samochod zostal dodany.');
+                $this->addFlash('success', 'Samochód został dodany.');
                 return $this->redirectToRoute('app_my_cars');
             }
 
-            $this->addFlash('danger', 'Formularz zawiera bledy. Popraw je ponizej.');
+            $this->addFlash('danger', 'Formularz zawiera błędy. Popraw je poniżej.');
         }
 
         return $this->render('cars/add.html.twig', [
@@ -301,7 +302,7 @@ final class CarController extends AbstractController
                 return $this->redirectToRoute('app_my_cars');
             }
 
-            $this->addFlash('danger', 'Formularz zawiera bledy. Popraw je ponizej.');
+            $this->addFlash('danger', 'Formularz zawiera błędy. Popraw je poniżej.');
         }
 
         return $this->render('cars/edit.html.twig', [
@@ -359,11 +360,11 @@ final class CarController extends AbstractController
 
                 $em->flush();
 
-                $this->addFlash('success', 'Wpis serwisowy zostal dodany.');
+                $this->addFlash('success', 'Wpis serwisowy został dodany.');
                 return $this->redirectToRoute('app_car_details', ['id' => $car->getId()]);
             }
 
-            $this->addFlash('danger', 'Formularz zawiera bledy. Popraw dane.');
+            $this->addFlash('danger', 'Formularz zawiera błędy. Popraw dane.');
         }
 
         return $this->render('cars/service_log_add.html.twig', [
@@ -401,7 +402,7 @@ final class CarController extends AbstractController
         $em->remove($car);
         $em->flush();
 
-        $this->addFlash('success', 'Samochod usuniety.');
+        $this->addFlash('success', 'Samochód usunięty.');
         return $this->redirectToRoute('app_my_cars');
     }
 

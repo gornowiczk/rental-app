@@ -51,16 +51,16 @@ final class ReservationConfirmType extends AbstractType
                 ],
             ])
             ->add('wantsInvoice', ChoiceType::class, [
-                'label' => 'Faktura',
+                'label' => 'Rozliczenie',
                 'expanded' => true,
                 'multiple' => false,
                 'choices' => [
-                    'Bez faktury' => false,
-                    'Z fakturą' => true,
+                    'Bez rozliczenia' => false,
+                    'Z rozliczeniem' => true,
                 ],
             ])
             ->add('invoiceName', TextType::class, [
-                'label' => 'Nabywca / nazwa firmy',
+                'label' => 'Najemca (imię i nazwisko lub firma)',
                 'required' => false,
                 'attr' => [
                     'class' => 'form-control',

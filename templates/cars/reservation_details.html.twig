@@ -746,7 +746,7 @@
                                 Przejdź do potwierdzenia
                             </button>
                             <div class="text-muted small text-center">
-                                W następnym kroku uzupełnisz telefon, miejsce odbioru i dane do faktury.
+                                W następnym kroku uzupełnisz telefon, miejsce odbioru i dane do rozliczenia.
                             </div>
                         </div>
                     </form>
@@ -818,18 +818,23 @@
             try {
                 const events = await fetch('{{ path('app_car_availability', {'id': car.id}) }}').then(r => r.json());
 
-                disabledRanges = events.map(e => {
-                    const from = fromYMD(e.start);
-                    const to = new Date(fromYMD(e.end).getTime() - dms);
-                    return { from, to };
-                });
+                // Zakres [from, to): dzień zwrotu jest wolny dla kolejnego wynajmu.
+                disabledRanges = events.map(e => ({ from: fromYMD(e.start), to: fromYMD(e.end) }));
             } catch (e) {
                 console.warn('Nie udało się pobrać dostępności');
             }
 
-            const isBusy = d => disabledRanges.some(r => d >= r.from && d <= r.to);
+            const isBusy = d => disabledRanges.some(r => d >= r.from && d < r.to);
+            const isRangeStart = d => disabledRanges.some(r => d.getTime() === r.from.getTime());
 
             if (!pickerEl) return;
+
+            // Pierwszy zajęty dzień można wybrać tylko jako datę zwrotu, po wskazaniu początku.
+            let pickedStart = null;
+            const isDisabled = (date) => {
+                const d = toLocalNoon(date.getFullYear(), date.getMonth() + 1, date.getDate());
+                return isBusy(d) && !(pickedStart && d > pickedStart && isRangeStart(d));
+            };
 
             flatpickr(pickerEl, {
                 locale: 'pl',
@@ -837,7 +842,7 @@
                 mode: 'range',
                 weekNumbers: true,
                 minDate: 'today',
-                disable: disabledRanges.map(r => ({ from: r.from, to: r.to })),
+                disable: [isDisabled],
 
                 onDayCreate: (_, __, ___, day) => {
                     const d = toLocalNoon(
@@ -851,7 +856,12 @@
                     }
                 },
 
-                onChange: (selected) => {
+                onChange: (selected, _, fp) => {
+                    pickedStart = selected.length === 1
+                        ? toLocalNoon(selected[0].getFullYear(), selected[0].getMonth() + 1, selected[0].getDate())
+                        : null;
+                    fp.redraw();
+
                     if (isOwner) return;
 
                     hideError();
@@ -872,12 +882,12 @@
                         let ok = true;
                         let it = new Date(s.getTime());
 
-                        while (it <= e) {
+                        while (it < e) {
                             if (isBusy(it)) {
                                 ok = false;
                                 break;
                             }
-                            it = new Date(it.getTime() + dms);
+                            it = toLocalNoon(it.getFullYear(), it.getMonth() + 1, it.getDate() + 1);
                         }
 
                         if (!ok) {
@@ -903,7 +913,7 @@
                             <strong>${fmtYMD(s)}</strong> → <strong>${fmtYMD(e)}</strong>
                         `;
 
-                        const days = Math.floor((e - s) / dms);
+                        const days = Math.round((e - s) / dms);
 
                         if (days < 1) {
                             showError('Data zakończenia musi być późniejsza niż data rozpoczęcia.');
@@ -928,7 +938,7 @@
 
                         if (priceEl) {
                             priceEl.classList.remove('d-none');
-                            priceEl.textContent = `${days} doby • ${total.toFixed(2)} zł`;
+                            priceEl.textContent = `${days} ${days === 1 ? 'doba' : (days < 5 ? 'doby' : 'dób')} • ${total.toFixed(2)} zł`;
                         }
 
                         if (reserveBtn) reserveBtn.disabled = false;

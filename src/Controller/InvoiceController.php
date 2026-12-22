@@ -35,23 +35,23 @@ final class InvoiceController extends AbstractController
         }
 
         if ((string) $reservation->getStatus() !== 'completed') {
-            $this->addFlash('warning', 'Fakturę można wygenerować dopiero po zakończeniu rezerwacji.');
+            $this->addFlash('warning', 'Rozliczenie można wygenerować dopiero po zakończeniu rezerwacji.');
             return $this->redirectToRoute('app_reservations_show', ['id' => $reservation->getId()]);
         }
 
         if (!$reservation->wantsInvoice()) {
-            $this->addFlash('warning', 'Dla tej rezerwacji nie wybrano faktury.');
+            $this->addFlash('warning', 'Dla tej rezerwacji nie wybrano rozliczenia.');
             return $this->redirectToRoute('app_reservations_show', ['id' => $reservation->getId()]);
         }
 
         $invoice = $invoiceService->ensureInvoiceForReservation($reservation);
 
         if (!$invoice) {
-            $this->addFlash('danger', 'Nie udało się wygenerować faktury.');
+            $this->addFlash('danger', 'Nie udało się wygenerować rozliczenia.');
             return $this->redirectToRoute('app_reservations_show', ['id' => $reservation->getId()]);
         }
 
-        $this->addFlash('success', 'Faktura została wygenerowana.');
+        $this->addFlash('success', 'Rozliczenie zostało wygenerowane.');
 
         return $this->redirectToRoute('app_invoice_generate', [
             'id' => $reservation->getId(),
@@ -74,24 +74,16 @@ final class InvoiceController extends AbstractController
         $invoice = $invoiceRepo->findOneByReservationId((int) $reservation->getId());
 
         if (!$invoice) {
-            $this->addFlash('warning', 'Faktura nie została jeszcze wygenerowana.');
+            $this->addFlash('warning', 'Rozliczenie nie zostało jeszcze wygenerowane.');
             return $this->redirectToRoute('app_reservations_show', [
                 'id' => $reservation->getId(),
                 'from' => 'reservations',
             ]);
         }
 
-        $vatRate = (float) $invoice->getVatRate();
-
         $html = $this->renderView('invoice/invoice.html.twig', [
             'invoice' => $invoice,
             'r' => $reservation,
-            'days' => $invoice->getDays(),
-            'net_total' => $invoice->getNetTotal(),
-            'vat_amount' => $invoice->getVatAmount(),
-            'gross_total' => $invoice->getGrossTotal(),
-            'vat_rate' => $vatRate,
-            'vat_percent' => $vatRate * 100,
         ]);
 
         $dompdf->loadHtml($html, 'UTF-8');
@@ -99,7 +91,7 @@ final class InvoiceController extends AbstractController
         $dompdf->render();
 
         $filename = sprintf(
-            'faktura-%s.pdf',
+            'rozliczenie-%s.pdf',
             str_replace(['/', ' '], ['-', ''], $invoice->getInvoiceNumber())
         );
 

@@ -44,8 +44,8 @@ class CreateAdminCommand extends Command
         $passQ->setHidden(true);
         $passQ->setHiddenFallback(false);
         $passQ->setValidator(function ($value) {
-            if (strlen($value) < 6) {
-                throw new \RuntimeException('Hasło musi mieć min. 6 znaków.');
+            if (mb_strlen((string) $value) < 12) {
+                throw new \RuntimeException('Hasło musi mieć min. 12 znaków.');
             }
             return $value;
         });

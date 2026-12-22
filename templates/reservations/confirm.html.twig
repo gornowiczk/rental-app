@@ -325,7 +325,7 @@
                 <div class="summary-card">
                     <div class="section-title">Dane rezerwacji</div>
                     <div class="section-subtitle">
-                        Uzupełnij kontakt, miejsce odbioru i opcjonalne dane do faktury.
+                        Uzupełnij kontakt, miejsce odbioru i opcjonalne dane do rozliczenia.
                     </div>
 
                     {{ form_start(form) }}
@@ -361,9 +361,9 @@
 
                         <div class="form-section">
                             <div class="invoice-box">
-                                <div class="section-title mb-2">Faktura</div>
+                                <div class="section-title mb-2">Rozliczenie</div>
                                 <div class="section-subtitle mb-3">
-                                    Wybierz, czy rezerwacja ma być z fakturą czy bez faktury.
+                                    Wybierz, czy rezerwacja ma być z dokumentem rozliczenia, czy bez niego.
                                 </div>
 
                                 <div class="invoice-choice-row mb-3">
@@ -371,7 +371,7 @@
                                         <label class="form-check invoice-choice-card">
                                             {{ form_widget(choice, {'attr': {'class': 'form-check-input'}}) }}
                                             <span class="form-check-label">
-                                                {{ choice.vars.value in ['1', 'true'] ? 'Z fakturą' : 'Bez faktury' }}
+                                                {{ choice.vars.value in ['1', 'true'] ? 'Z rozliczeniem' : 'Bez rozliczenia' }}
                                             </span>
                                         </label>
                                     {% endfor %}
@@ -382,7 +382,7 @@
                                     <div class="row g-3">
                                         <div class="col-12">
                                             <div class="field-block">
-                                                {{ form_label(form.invoiceName, 'Nabywca / nazwa firmy') }}
+                                                {{ form_label(form.invoiceName, 'Najemca (imię i nazwisko lub firma)') }}
                                                 {{ form_widget(form.invoiceName, {'attr': {'class': 'form-control'}}) }}
                                                 {{ form_errors(form.invoiceName) }}
                                             </div>
@@ -422,7 +422,7 @@
 
                                         <div class="col-12">
                                             <div class="text-muted small">
-                                                Adres nabywcy to adres zamieszkania albo siedziby firmy. Nie wpisuj tutaj adresu e-mail.
+                                                Adres najemcy to adres zamieszkania albo siedziby firmy. Nie wpisuj tutaj adresu e-mail.
                                             </div>
                                         </div>
                                     </div>
@@ -520,9 +520,9 @@
             if (!textNode) return;
 
             if (input.value === '1' || input.value === 'true') {
-                textNode.textContent = 'Z fakturą';
+                textNode.textContent = 'Z rozliczeniem';
             } else {
-                textNode.textContent = 'Bez faktury';
+                textNode.textContent = 'Bez rozliczenia';
             }
         });
     }

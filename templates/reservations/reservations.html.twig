@@ -95,16 +95,16 @@
                                         {% if invoiceExists %}
                                             <a class="btn btn-sm btn-outline-success"
                                                href="{{ path('app_invoice_generate', {'id': r.id}) }}">
-                                                Faktura
+                                                Rozliczenie
                                             </a>
                                         {% else %}
-                                            <span class="text-muted small">Faktura: jeszcze niewystawiona</span>
+                                            <span class="text-muted small">Rozliczenie: jeszcze niewystawione</span>
                                         {% endif %}
                                     {% else %}
-                                        <span class="text-muted small">Faktura: nie wybrano</span>
+                                        <span class="text-muted small">Rozliczenie: nie wybrano</span>
                                     {% endif %}
                                 {% elseif s == 'accepted' and r.wantsInvoice %}
-                                    <span class="text-muted small">Faktura po zakończeniu</span>
+                                    <span class="text-muted small">Rozliczenie po zakończeniu</span>
                                 {% endif %}
 
                                 <a class="btn btn-sm btn-outline-secondary"

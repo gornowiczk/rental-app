@@ -309,7 +309,7 @@
                                     {% if invoiceExists %}
                                         <a class="btn btn-outline-success btn-sm"
                                         href="{{ path('app_invoice_generate', {'id': reservation.id}) }}">
-                                            💰 Pobierz fakturę
+                                            💰 Pobierz rozliczenie
                                         </a>
                                     {% else %}
                                         <form method="post"
@@ -320,7 +320,7 @@
                                                 value="{{ csrf_token('invoice_create_' ~ reservation.id) }}">
 
                                             <button class="btn btn-success btn-sm">
-                                                💰 Wygeneruj fakturę
+                                                💰 Wygeneruj rozliczenie
                                             </button>
                                         </form>
                                     {% endif %}
@@ -333,7 +333,7 @@
                                 {% elseif status == 'accepted' and reservation.wantsInvoice() %}
 
                                     <span class="text-muted small d-flex align-items-center">
-                                        Faktura będzie dostępna po zakończeniu rezerwacji.
+                                        Rozliczenie będzie dostępne po zakończeniu rezerwacji.
                                     </span>
 
                                 {% endif %}
@@ -341,7 +341,7 @@
 
                             <div class="text-muted small mt-2">
                                 Umowa jest dostępna po akceptacji.
-                                Faktura tworzona jest ręcznie dopiero po zakończeniu rezerwacji.
+                                Rozliczenie tworzone jest ręcznie dopiero po zakończeniu rezerwacji.
                             </div>
 
                         {% elseif status in ['rejected','cancelled'] %}

@@ -14,7 +14,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(
     name: 'app:reservations:complete',
-    description: 'Oznacza zakończone rezerwacje jako zrealizowane.'
+    description: 'Oznacza zakończone rezerwacje jako zrealizowane.',
+    // Dawne nazwy pozostają jako aliasy, aby nie zepsuć istniejących wpisów cron.
+    aliases: ['app:auto-complete-reservations', 'app:check-reservations']
 )]
 final class CompleteReservationsCommand extends Command
 {
@@ -48,6 +50,11 @@ final class CompleteReservationsCommand extends Command
             ->getQuery()
             ->getResult();
 
+        if ($dryRun) {
+            $output->writeln(sprintf('<comment>[TRYB TESTOWY]</comment> Liczba rezerwacji do zakończenia: %d.', count($reservations)));
+            return Command::SUCCESS;
+        }
+
         $count = 0;
 
         foreach ($reservations as $r) {
@@ -76,12 +83,6 @@ final class CompleteReservationsCommand extends Command
 
         if ($count === 0) {
             $output->writeln('<info>Brak rezerwacji do zakończenia.</info>');
-            return Command::SUCCESS;
-        }
-
-        if ($dryRun) {
-            $output->writeln(sprintf('<comment>[TRYB TESTOWY]</comment> Liczba rezerwacji do zakończenia: %d.', $count));
-            $this->em->clear();
             return Command::SUCCESS;
         }
 

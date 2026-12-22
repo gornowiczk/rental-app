@@ -7,7 +7,7 @@
         {% for d in items %}
             <li class="list-group-item d-flex justify-content-between align-items-center">
         <span>
-          {{ d.type == 'contract' ? 'Umowa' : 'Faktura' }}
+          {{ d.type == 'contract' ? 'Umowa' : 'Rozliczenie' }}
           – {{ d.reservation.car.brand }} {{ d.reservation.car.model }}
           <small class="text-muted">({{ d.createdAt|date('Y-m-d H:i') }})</small>
         </span>

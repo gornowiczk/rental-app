@@ -33,7 +33,7 @@
                                 {% if d.type == 'contract' %}
                                     <a class="btn btn-sm btn-outline-primary" href="{{ path('app_contract_generate', {'id': d.reservation.id}) }}">Umowa</a>
                                 {% else %}
-                                    <a class="btn btn-sm btn-outline-secondary" href="{{ path('app_invoice_generate', {'id': d.reservation.id}) }}">Faktura</a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ path('app_invoice_generate', {'id': d.reservation.id}) }}">Rozliczenie</a>
                                 {% endif %}
                             </td>
                         </tr>

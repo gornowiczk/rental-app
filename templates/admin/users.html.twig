@@ -263,8 +263,8 @@
                                     </a>
                                 </div>
                                 <div class="admin-user-sub">
-                                    {% if u.phoneNumber is defined and u.phoneNumber %}
-                                        tel. {{ u.phoneNumber }}
+                                    {% if u.phone %}
+                                        tel. {{ u.phone }}
                                     {% else %}
                                         konto użytkownika
                                     {% endif %}

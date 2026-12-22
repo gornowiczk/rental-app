@@ -2,12 +2,8 @@ parameters:
   locale: 'pl'
   upload_directory: '%kernel.project_dir%/public/uploads/cars'
 
-  seller_name: 'CarRental Sp. z o.o.'
-  seller_address: 'ul. Testowa 1, 00-000 Warszawa'
-  seller_nip: '123-456-78-90'
-  seller_bank: 'mBank'
-  seller_iban: 'PL00123456789012345678901234'
-  vat_rate: '0.2300'
+  # Nazwa nadawcy wiadomości e-mail
+  seller_name: 'CarRental'
 
   mailer_from: 'no-reply@carrental.local'
 
@@ -53,13 +49,13 @@ services:
 
   App\EventListener\LoginBlockListener:
     tags:
-      - { name: kernel.event_listener, event: Symfony\Component\Security\Http\Event\CheckPassportEvent, method: onCheckPassport }
+      - { name: kernel.event_listener, event: Symfony\Component\Security\Http\Event\CheckPassportEvent, method: onCheckPassport, priority: 2048 }
       - { name: kernel.event_listener, event: Symfony\Component\Security\Http\Event\LoginFailureEvent, method: onLoginFailure }
 
 
 
 
-  # DOMPDF (PDF: umowy, faktury)
+  # DOMPDF (PDF: umowy, protokoły, rozliczenia)
   Dompdf\Options:
     arguments: []
     calls:

@@ -1,16 +1,16 @@
 {% extends 'emails/layout.html.twig' %}
 
 {% block body %}
-  <h2 style="margin:0 0 12px 0;">Wystawiono fakturę</h2>
+  <h2 style="margin:0 0 12px 0;">Wystawiono rozliczenie najmu</h2>
 
   <p style="margin:0 0 12px 0;">
-    Dla Twojej rezerwacji <strong>#{{ reservation.id }}</strong> została wystawiona faktura:
+    Dla Twojej rezerwacji <strong>#{{ reservation.id }}</strong> zostało wystawione rozliczenie:
     <strong>{{ invoice.invoiceNumber }}</strong>.
   </p>
 
   <p style="margin:0 0 16px 0;">
     <a href="{{ invoice_url }}" style="display:inline-block;padding:10px 14px;border-radius:6px;text-decoration:none;">
-      Pobierz fakturę (PDF)
+      Pobierz rozliczenie (PDF)
     </a>
   </p>
 

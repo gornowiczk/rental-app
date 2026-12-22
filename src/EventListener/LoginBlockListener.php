@@ -5,12 +5,10 @@ namespace App\EventListener;
 use App\Entity\AdminLog;
 use App\Security\LoginIpBlocker;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
-use Symfony\Contracts\Cache\CacheInterface;
 
 class LoginBlockListener
 {
@@ -18,83 +16,55 @@ class LoginBlockListener
         private LoginIpBlocker $blocker,
         private EntityManagerInterface $em,
         private RequestStack $requestStack,
-        private UrlGeneratorInterface $urlGenerator,
-        private CacheInterface $cache
     ) {}
 
-    /**
-     * Blokuj jeszcze przed weryfikacją hasła (najlepsze miejsce).
-     */
+    /** Przerywa logowanie przed weryfikacją hasła. */
     public function onCheckPassport(CheckPassportEvent $event): void
     {
-        $req = $this->requestStack->getCurrentRequest();
-        if (!$req) {
+        $request = $this->requestStack->getCurrentRequest();
+
+        if ($request?->attributes->get('_route') !== 'app_login') {
             return;
         }
 
-        if ($req->attributes->get('_route') !== 'app_login') {
-            return;
-        }
-
-        $ip = $req->getClientIp();
-        if (!$ip) {
-            return;
-        }
-
-        if ($this->blocker->isBlocked($ip)) {
-            // Od razu przerwij logowanie i wróć na login z komunikatem
-            $req->getSession()?->getFlashBag()->add('danger', 'Zbyt wiele prób logowania. Spróbuj ponownie za 15 minut.');
-            $event->setResponse(new RedirectResponse($this->urlGenerator->generate('app_login')));
+        if ($this->blocker->isBlocked($request->getClientIp())) {
+            throw new CustomUserMessageAuthenticationException('Zbyt wiele prób logowania. Spróbuj ponownie za 15 minut.');
         }
     }
 
-    /**
-     * Po failed login: zlicz i ewentualnie zablokuj IP.
-     */
+    /** Zlicza nieudane próby i po przekroczeniu limitu blokuje adres IP. */
     public function onLoginFailure(LoginFailureEvent $event): void
     {
-        $req = $event->getRequest();
-        $ip = $req->getClientIp();
-        if (!$ip) {
+        $ip = $event->getRequest()->getClientIp();
+
+        // Próby w trakcie blokady nie mogą jej przedłużać.
+        if (!$ip || $this->blocker->isBlocked($ip)) {
             return;
         }
 
-        // licznik: 10 minut
-        $key = 'login_fail_count:' . $ip;
+        $count = $this->blocker->registerFailure($ip);
 
-        $count = $this->cache->get($key, function (\Symfony\Contracts\Cache\ItemInterface $item) {
-            $item->expiresAfter(600);
-            return 0;
-        });
-
-        $count = (int) $count + 1;
-
-        // zapisz z powrotem (prosty sposób)
-        $this->cache->delete($key);
-        $this->cache->get($key, function (\Symfony\Contracts\Cache\ItemInterface $item) use ($count) {
-            $item->expiresAfter(600);
-            return $count;
-        });
-
-        // Blokada IP po 8 nieudanych próbach logowania.
-        if ($count >= 8) {
-            $this->blocker->block($ip, 900);
-
-            $log = new AdminLog();
-            $log->setAdmin(null);
-            $log->setAction('security.ip_blocked');
-            $log->setEntity('User');
-            $log->setEntityId(null);
-            $log->setIp($ip);
-            $log->setDetails([
-                'reason' => 'too_many_failed_logins',
-                'window_seconds' => 600,
-                'fails' => $count,
-                'blocked_seconds' => 900,
-            ]);
-
-            $this->em->persist($log);
-            $this->em->flush();
+        if ($count < LoginIpBlocker::MAX_FAILURES) {
+            return;
         }
+
+        $this->blocker->unblock($ip); // zeruje licznik na czas po blokadzie
+        $this->blocker->block($ip);
+
+        $log = new AdminLog();
+        $log->setAdmin(null);
+        $log->setAction('security.ip_blocked');
+        $log->setEntity('User');
+        $log->setEntityId(null);
+        $log->setIp($ip);
+        $log->setDetails([
+            'reason' => 'too_many_failed_logins',
+            'window_seconds' => LoginIpBlocker::FAILURE_WINDOW_SECONDS,
+            'fails' => $count,
+            'blocked_seconds' => LoginIpBlocker::BLOCK_SECONDS,
+        ]);
+
+        $this->em->persist($log);
+        $this->em->flush();
     }
 }

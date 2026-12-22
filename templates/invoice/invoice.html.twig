@@ -118,7 +118,7 @@
 <table class="header-table">
     <tr>
         <td>
-            <h1>FAKTURA VAT</h1>
+            <h1>ROZLICZENIE NAJMU</h1>
 
             <div class="document-meta">
                 <span class="muted">Numer:</span>
@@ -127,7 +127,7 @@
                 <span class="muted">Data wystawienia:</span>
                 {{ invoice.issuedAt|date('Y-m-d') }}<br>
 
-                <span class="muted">Data sprzedaży:</span>
+                <span class="muted">Data rozpoczęcia najmu:</span>
                 {{ invoice.saleDate|date('Y-m-d') }}
             </div>
         </td>
@@ -147,30 +147,17 @@
 <table class="party-table">
     <tr>
         <td>
-            <div class="party-title">Sprzedawca</div>
+            <div class="party-title">Wynajmujący (właściciel pojazdu)</div>
             <strong>{{ invoice.sellerName }}</strong><br>
             {{ invoice.sellerAddress }}<br>
-            NIP: {{ invoice.sellerNip }}<br>
-
-            {% if invoice.sellerBank %}
-                Bank: {{ invoice.sellerBank }}<br>
-            {% endif %}
-
-            {% if invoice.sellerIban %}
-                IBAN: {{ invoice.sellerIban }}
-            {% endif %}
         </td>
 
         <td>
-            <div class="party-title">Nabywca</div>
+            <div class="party-title">Najemca</div>
             <strong>{{ invoice.buyerName }}</strong><br>
             {{ invoice.buyerAddress }}<br>
 
-            {% if invoice.buyerNip %}
-                NIP: {{ invoice.buyerNip }}
-            {% else %}
-                <span class="muted">Osoba prywatna</span>
-            {% endif %}
+            {% if invoice.buyerNip %}NIP: {{ invoice.buyerNip }}{% endif %}
         </td>
     </tr>
 </table>
@@ -179,12 +166,10 @@
     <thead>
     <tr>
         <th style="width: 5%;">Lp.</th>
-        <th style="width: 38%;">Nazwa usługi</th>
-        <th class="right" style="width: 12%;">Ilość</th>
-        <th class="right" style="width: 15%;">Cena brutto / doba</th>
-        <th class="right" style="width: 10%;">Netto</th>
-        <th class="right" style="width: 10%;">VAT</th>
-        <th class="right" style="width: 10%;">Brutto</th>
+        <th style="width: 50%;">Przedmiot rozliczenia</th>
+        <th class="right" style="width: 12%;">Liczba dób</th>
+        <th class="right" style="width: 16%;">Cena za dobę</th>
+        <th class="right" style="width: 17%;">Kwota</th>
     </tr>
     </thead>
 
@@ -197,10 +182,8 @@
                 Okres: {{ r.startDate|date('Y-m-d') }} → {{ r.endDate|date('Y-m-d') }}
             </span>
         </td>
-        <td class="right">{{ invoice.days }} dób</td>
+        <td class="right">{{ invoice.days }}</td>
         <td class="right">{{ invoice.pricePerDay|number_format(2, ',', ' ') }} zł</td>
-        <td class="right">{{ invoice.netTotal|number_format(2, ',', ' ') }} zł</td>
-        <td class="right">{{ invoice.vatAmount|number_format(2, ',', ' ') }} zł</td>
         <td class="right"><strong>{{ invoice.grossTotal|number_format(2, ',', ' ') }} zł</strong></td>
     </tr>
     </tbody>
@@ -209,16 +192,8 @@
 <div class="totals-wrap">
     <table class="totals-table">
         <tbody>
-        <tr>
-            <td class="right">Razem netto</td>
-            <td class="right">{{ invoice.netTotal|number_format(2, ',', ' ') }} zł</td>
-        </tr>
-        <tr>
-            <td class="right">Razem VAT ({{ (invoice.vatRate * 100)|number_format(0, '.', '') }}%)</td>
-            <td class="right">{{ invoice.vatAmount|number_format(2, ',', ' ') }} zł</td>
-        </tr>
         <tr class="final">
-            <td class="right">Do zapłaty brutto</td>
+            <td class="right">Razem do zapłaty</td>
             <td class="right">{{ invoice.grossTotal|number_format(2, ',', ' ') }} zł</td>
         </tr>
         </tbody>
@@ -227,17 +202,12 @@
 
 <div class="payment-box">
     <strong>Informacje o płatności</strong><br>
-    Sposób płatności: przelew / płatność online<br>
-
-    {% if invoice.sellerIban %}
-        Numer rachunku: {{ invoice.sellerIban }}<br>
-    {% endif %}
-
-    Tytuł płatności: {{ invoice.invoiceNumber }}
+    Płatność odbywa się bezpośrednio między najemcą a wynajmującym, poza systemem CarRental.
 </div>
 
 <div class="footer">
-    Dokument wygenerowany automatycznie przez system CarRental.
+    Dokument wygenerowany automatycznie przez system CarRental na podstawie danych rezerwacji.
+    Nie jest fakturą VAT. CarRental udostępnia platformę i nie jest stroną umowy najmu.
 </div>
 
 </body>

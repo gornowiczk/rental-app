@@ -13,7 +13,9 @@ use App\Repository\ReservationChangeRequestRepository;
 use App\Repository\ReservationRepository;
 use App\Repository\ReservationStatusLogRepository;
 use App\Service\NotificationService;
+use App\Service\ReservationStatusChange;
 use App\Service\ReservationStatusLogService;
+use App\Service\ReservationWorkflow;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,6 +36,7 @@ final class ReservationController extends AbstractController
         private readonly NotificationService $notifier,
         private readonly ReservationStatusLogService $statusLog,
         private readonly ReservationRepository $reservationRepository,
+        private readonly ReservationWorkflow $workflow,
     ) {
     }
 
@@ -138,36 +141,9 @@ final class ReservationController extends AbstractController
             return $this->redirectToRoute('app_car_details', ['id' => $car->getId()]);
         }
 
-        $today = new \DateTimeImmutable('today');
-
-        if ($start < $today) {
-            $this->addFlash('danger', 'Nie można zarezerwować terminu w przeszłości.');
+        if (null !== $error = $this->findTermError($car, $start, $end)) {
+            $this->addFlash('danger', $error);
             return $this->redirectToRoute('app_car_details', ['id' => $car->getId()]);
-        }
-
-        if ($end <= $start) {
-            $this->addFlash('danger', 'Data zakończenia musi być późniejsza niż data rozpoczęcia.');
-            return $this->redirectToRoute('app_car_details', ['id' => $car->getId()]);
-        }
-
-        if (!$car->isAvailable()) {
-            $this->addFlash('danger', 'To auto jest obecnie wyłączone z wynajmu.');
-            return $this->redirectToRoute('app_car_details', ['id' => $car->getId()]);
-        }
-
-        $pausedUntil = method_exists($car, 'getPausedUntil') ? $car->getPausedUntil() : null;
-
-        if ($pausedUntil instanceof \DateTimeInterface) {
-            $pausedUntilDate = \DateTimeImmutable::createFromInterface($pausedUntil)->setTime(23, 59, 59);
-
-            if ($start <= $pausedUntilDate) {
-                $this->addFlash(
-                    'danger',
-                    'To auto jest czasowo wstrzymane do ' . $pausedUntilDate->format('Y-m-d') . '. Wybierz termin po tej dacie.'
-                );
-
-                return $this->redirectToRoute('app_car_details', ['id' => $car->getId()]);
-            }
         }
 
         if ($this->reservationRepository->hasOverlapForCar($car->getId(), $start, $end)) {
@@ -196,7 +172,7 @@ final class ReservationController extends AbstractController
                 $city = trim((string) $reservation->getInvoiceCity());
 
                 if ($name === '' || $street === '' || $postalCode === '' || $city === '') {
-                    $this->addFlash('danger', 'Uzupełnij dane do faktury: nabywcę, ulicę, kod pocztowy i miasto.');
+                    $this->addFlash('danger', 'Uzupełnij dane do rozliczenia: najemcę, ulicę, kod pocztowy i miasto.');
 
                     return $this->render('reservations/confirm.html.twig', [
                         'car' => $car,
@@ -218,24 +194,31 @@ final class ReservationController extends AbstractController
                 $reservation->setInvoiceNip(null);
             }
 
-            if ($this->reservationRepository->hasOverlapForCar($car->getId(), $start, $end)) {
+            // Ponowna kontrola w blokadzie pojazdu: termin mógł zostać zajęty podczas wypełniania formularza.
+            $created = $this->workflow->withCarLock($car, function () use ($car, $start, $end, $reservation, $user, $request): bool {
+                if ($this->reservationRepository->hasOverlapForCar($car->getId(), $start, $end)) {
+                    return false;
+                }
+
+                $this->em->persist($reservation);
+                $this->statusLog->log(
+                    $reservation,
+                    $user,
+                    null,
+                    Reservation::STATUS_PENDING,
+                    $request->getClientIp(),
+                    (string) $request->headers->get('User-Agent'),
+                    'Reservation created'
+                );
+
+                return true;
+            });
+
+            if (!$created) {
                 $this->addFlash('danger', 'Termin został właśnie zajęty. Wybierz inny zakres dat.');
                 return $this->redirectToRoute('app_car_details', ['id' => $car->getId()]);
             }
 
-            $this->em->persist($reservation);
-
-            $this->statusLog->log(
-                $reservation,
-                $user,
-                null,
-                Reservation::STATUS_PENDING,
-                $request->getClientIp(),
-                (string) $request->headers->get('User-Agent'),
-                'Reservation created'
-            );
-
-            $this->em->flush();
             $this->notifier->reservationCreated($reservation);
 
             $this->addFlash('success', 'Rezerwacja została złożona.');
@@ -263,36 +246,23 @@ final class ReservationController extends AbstractController
             return $this->redirectToRoute('app_reservations');
         }
 
-        if (!$reservation->isPending()) {
+        $result = $this->workflow->changeStatus(
+            $reservation,
+            Reservation::STATUS_ACCEPTED,
+            $this->getUser(),
+            'Accepted by owner',
+            [Reservation::STATUS_PENDING]
+        );
+
+        if ($result === ReservationStatusChange::NotAllowed) {
             $this->addFlash('warning', 'Nie można zaakceptować: rezerwacja nie jest w statusie oczekującym.');
             return $this->redirectToRoute('app_reservations');
         }
 
-        if ($this->reservationRepository->hasOverlapForCar(
-            $reservation->getCar()->getId(),
-            $reservation->getStartDate(),
-            $reservation->getEndDate(),
-            $reservation->getId()
-        )) {
+        if ($result === ReservationStatusChange::Collision) {
             $this->addFlash('danger', 'Nie można zaakceptować: termin jest już zajęty.');
             return $this->redirectToRoute('app_reservations');
         }
-
-        $old = $reservation->getStatus();
-        $reservation->setStatus(Reservation::STATUS_ACCEPTED);
-
-        $this->statusLog->log(
-            $reservation,
-            $this->getUser(),
-            $old,
-            Reservation::STATUS_ACCEPTED,
-            $request->getClientIp(),
-            (string) $request->headers->get('User-Agent'),
-            'Accepted by owner'
-        );
-
-        $this->em->flush();
-        $this->notifier->reservationAccepted($reservation);
 
         $this->addFlash('success', 'Rezerwacja zaakceptowana.');
         return $this->redirectToRoute('app_reservations');
@@ -311,26 +281,18 @@ final class ReservationController extends AbstractController
             return $this->redirectToRoute('app_reservations');
         }
 
-        if (!$reservation->isPending()) {
+        $result = $this->workflow->changeStatus(
+            $reservation,
+            Reservation::STATUS_REJECTED,
+            $this->getUser(),
+            'Rejected by owner',
+            [Reservation::STATUS_PENDING]
+        );
+
+        if ($result !== ReservationStatusChange::Changed) {
             $this->addFlash('warning', 'Nie można odrzucić: rezerwacja nie jest w statusie oczekującym.');
             return $this->redirectToRoute('app_reservations');
         }
-
-        $old = $reservation->getStatus();
-        $reservation->setStatus(Reservation::STATUS_REJECTED);
-
-        $this->statusLog->log(
-            $reservation,
-            $this->getUser(),
-            $old,
-            Reservation::STATUS_REJECTED,
-            $request->getClientIp(),
-            (string) $request->headers->get('User-Agent'),
-            'Rejected by owner'
-        );
-
-        $this->em->flush();
-        $this->notifier->reservationRejected($reservation);
 
         $this->addFlash('success', 'Rezerwacja odrzucona.');
         return $this->redirectToRoute('app_reservations');
@@ -349,34 +311,18 @@ final class ReservationController extends AbstractController
             return $this->redirectToRoute('app_reservations');
         }
 
-        $now = new \DateTimeImmutable();
-
-        if (!$this->canCancelByRenter($reservation, $now)) {
+        if (
+            !$this->canCancelByRenter($reservation, new \DateTimeImmutable())
+            || $this->workflow->changeStatus(
+                $reservation,
+                Reservation::STATUS_CANCELLED,
+                $this->getUser(),
+                'Cancelled by renter (>=24h before start)',
+                [Reservation::STATUS_PENDING]
+            ) !== ReservationStatusChange::Changed
+        ) {
             $this->addFlash('warning', 'Nie możesz anulować rezerwacji: mniej niż 24h do rozpoczęcia lub status nie pozwala.');
             return $this->redirectToShow($reservation);
-        }
-
-        $old = $reservation->getStatus();
-
-        $reservation->setStatus(Reservation::STATUS_CANCELLED);
-        $reservation->setCancelledAt($now);
-        $reservation->setCancelledBy('tenant');
-        $reservation->setCancelReason('Anulowano przez najemcę.');
-
-        $this->statusLog->log(
-            $reservation,
-            $this->getUser(),
-            $old,
-            Reservation::STATUS_CANCELLED,
-            $request->getClientIp(),
-            (string) $request->headers->get('User-Agent'),
-            'Cancelled by renter (>=24h before start)'
-        );
-
-        $this->em->flush();
-
-        if (method_exists($this->notifier, 'reservationCancelled')) {
-            $this->notifier->reservationCancelled($reservation);
         }
 
         $this->addFlash('success', 'Rezerwacja została anulowana.');
@@ -423,34 +369,42 @@ final class ReservationController extends AbstractController
             return $this->redirectToShow($reservation);
         }
 
-        if ($this->reservationRepository->hasOverlapForCar(
-            $reservation->getCar()->getId(),
-            $start,
-            $newEnd,
-            $reservation->getId()
-        )) {
-            $this->addFlash('danger', 'Nie można zmienić: termin jest zajęty.');
+        $changed = $this->workflow->withCarLock($reservation->getCar(), function () use ($reservation, $start, $newEnd, $request): bool {
+            $this->em->refresh($reservation);
+
+            if (!$reservation->isPending() || $this->reservationRepository->hasOverlapForCar(
+                $reservation->getCar()->getId(),
+                $start,
+                $newEnd,
+                $reservation->getId()
+            )) {
+                return false;
+            }
+
+            $oldEnd = $reservation->getEndDate();
+            $reservation->setEndDate($newEnd);
+
+            $this->statusLog->log(
+                $reservation,
+                $this->getUser(),
+                $reservation->getStatus(),
+                $reservation->getStatus(),
+                $request->getClientIp(),
+                (string) $request->headers->get('User-Agent'),
+                sprintf(
+                    'Changed endDate by renter: %s -> %s (>=12h before start)',
+                    $oldEnd->format('Y-m-d'),
+                    $newEnd->format('Y-m-d')
+                )
+            );
+
+            return true;
+        });
+
+        if (!$changed) {
+            $this->addFlash('danger', 'Nie można zmienić: termin jest zajęty lub rezerwacja została już rozpatrzona.');
             return $this->redirectToShow($reservation);
         }
-
-        $oldEnd = $reservation->getEndDate();
-        $reservation->setEndDate($newEnd);
-
-        $this->statusLog->log(
-            $reservation,
-            $this->getUser(),
-            $reservation->getStatus(),
-            $reservation->getStatus(),
-            $request->getClientIp(),
-            (string) $request->headers->get('User-Agent'),
-            sprintf(
-                'Changed endDate by renter: %s -> %s (>=12h before start)',
-                $oldEnd?->format('Y-m-d') ?? '—',
-                $newEnd->format('Y-m-d')
-            )
-        );
-
-        $this->em->flush();
 
         $this->addFlash('success', 'Zmieniono datę zakończenia rezerwacji.');
         return $this->redirectToShow($reservation);
@@ -507,8 +461,8 @@ final class ReservationController extends AbstractController
             return $this->redirectToShow($reservation);
         }
 
-        if ($newEnd <= $newStart) {
-            $this->addFlash('danger', 'Data zakończenia musi być późniejsza niż data rozpoczęcia.');
+        if (null !== $error = $this->findTermError($reservation->getCar(), $newStart, $newEnd)) {
+            $this->addFlash('danger', $error);
             return $this->redirectToShow($reservation);
         }
 
@@ -593,46 +547,58 @@ final class ReservationController extends AbstractController
             return $this->redirectToShow($reservation);
         }
 
-        if ($newEnd <= $newStart) {
-            $this->addFlash('danger', 'Nieprawidłowy zakres dat we wniosku.');
+        if (null !== $error = $this->findTermError($reservation->getCar(), $newStart, $newEnd)) {
+            $this->addFlash('danger', $error);
             return $this->redirectToShow($reservation);
         }
 
-        if ($this->reservationRepository->hasOverlapForCar(
-            $reservation->getCar()->getId(),
-            $newStart,
-            $newEnd,
-            $reservation->getId()
-        )) {
-            $this->addFlash('danger', 'Nie można zaakceptować zmiany: termin jest już zajęty.');
+        $error = $this->workflow->withCarLock($reservation->getCar(), function () use ($reservation, $changeRequest, $newStart, $newEnd, $request): ?string {
+            $this->em->refresh($reservation);
+            $this->em->refresh($changeRequest);
+
+            if (!$changeRequest->isPending() || !($reservation->isPending() || $reservation->isAccepted())) {
+                return 'Nie można zaakceptować zmiany: wniosek lub rezerwacja zostały już zamknięte.';
+            }
+
+            if ($this->reservationRepository->hasOverlapForCar(
+                $reservation->getCar()->getId(),
+                $newStart,
+                $newEnd,
+                $reservation->getId()
+            )) {
+                return 'Nie można zaakceptować zmiany: termin jest już zajęty.';
+            }
+
+            $oldStart = $reservation->getStartDate();
+            $oldEnd = $reservation->getEndDate();
+
+            $reservation->setStartDate($newStart);
+            $reservation->setEndDate($newEnd);
+            $changeRequest->accept($this->getUser());
+
+            $this->statusLog->log(
+                $reservation,
+                $this->getUser(),
+                $reservation->getStatus(),
+                $reservation->getStatus(),
+                $request->getClientIp(),
+                (string) $request->headers->get('User-Agent'),
+                sprintf(
+                    'Accepted date change: %s -> %s / %s -> %s',
+                    $oldStart->format('Y-m-d'),
+                    $newStart->format('Y-m-d'),
+                    $oldEnd->format('Y-m-d'),
+                    $newEnd->format('Y-m-d')
+                )
+            );
+
+            return null;
+        });
+
+        if ($error !== null) {
+            $this->addFlash('danger', $error);
             return $this->redirectToShow($reservation);
         }
-
-        $oldStart = $reservation->getStartDate();
-        $oldEnd = $reservation->getEndDate();
-
-        $reservation->setStartDate($newStart);
-        $reservation->setEndDate($newEnd);
-
-        $changeRequest->accept($this->getUser());
-
-        $this->statusLog->log(
-            $reservation,
-            $this->getUser(),
-            $reservation->getStatus(),
-            $reservation->getStatus(),
-            $request->getClientIp(),
-            (string) $request->headers->get('User-Agent'),
-            sprintf(
-                'Accepted date change: %s -> %s / %s -> %s',
-                $oldStart?->format('Y-m-d') ?? '—',
-                $newStart->format('Y-m-d'),
-                $oldEnd?->format('Y-m-d') ?? '—',
-                $newEnd->format('Y-m-d')
-            )
-        );
-
-        $this->em->flush();
 
         if (method_exists($this->notifier, 'reservationChangeAccepted')) {
             $this->notifier->reservationChangeAccepted($changeRequest);
@@ -710,30 +676,17 @@ final class ReservationController extends AbstractController
             return $this->redirectToRoute('app_reservations');
         }
 
-        if (!$reservation->isAccepted()) {
-            $this->addFlash('warning', 'Możesz zakończyć ręcznie tylko rezerwację zaakceptowaną.');
-            return $this->redirectToRoute('app_reservations');
-        }
-
-        $old = $reservation->getStatus();
-        $reservation->setStatus(Reservation::STATUS_COMPLETED);
-
-        
-
-        $this->statusLog->log(
+        $result = $this->workflow->changeStatus(
             $reservation,
-            $this->getUser(),
-            $old,
             Reservation::STATUS_COMPLETED,
-            $request->getClientIp(),
-            (string) $request->headers->get('User-Agent'),
-            'Completed manually by owner'
+            $this->getUser(),
+            'Completed manually by owner',
+            [Reservation::STATUS_ACCEPTED]
         );
 
-        $this->em->flush();
-
-        if (method_exists($this->notifier, 'reservationCompleted')) {
-            $this->notifier->reservationCompleted($reservation);
+        if ($result !== ReservationStatusChange::Changed) {
+            $this->addFlash('warning', 'Możesz zakończyć ręcznie tylko rezerwację zaakceptowaną.');
+            return $this->redirectToRoute('app_reservations');
         }
 
         $this->addFlash('success', 'Rezerwacja zakończona.');
@@ -823,8 +776,8 @@ final class ReservationController extends AbstractController
             return;
         }
 
-        if (method_exists($user, 'getPhoneNumber')) {
-            $phone = trim((string) $user->getPhoneNumber());
+        if (method_exists($user, 'getPhone')) {
+            $phone = trim((string) $user->getPhone());
             if ($phone !== '') {
                 $reservation->setPhoneNumber($phone);
             }
@@ -845,8 +798,9 @@ final class ReservationController extends AbstractController
         }
 
         if (method_exists($user, 'getPeselOrNip')) {
+            // Pole może zawierać PESEL, którego nie wolno przepisać jako NIP.
             $nip = trim((string) $user->getPeselOrNip());
-            if ($nip !== '' && !$reservation->getInvoiceNip()) {
+            if (preg_match('/^\d{10}$/', str_replace('-', '', $nip)) && !$reservation->getInvoiceNip()) {
                 $reservation->setInvoiceNip($nip);
             }
         }
@@ -907,7 +861,28 @@ final class ReservationController extends AbstractController
         return false;
     }
 
-   
+    /** Zwraca komunikat błędu, jeśli auta nie można wynająć w podanym terminie. Nie sprawdza kolizji. */
+    private function findTermError(Car $car, \DateTimeInterface $start, \DateTimeInterface $end): ?string
+    {
+        if ($start < new \DateTimeImmutable('today')) {
+            return 'Nie można zarezerwować terminu w przeszłości.';
+        }
+
+        if ($end <= $start) {
+            return 'Data zakończenia musi być późniejsza niż data rozpoczęcia.';
+        }
+
+        if (!$car->isAvailable()) {
+            return 'To auto jest obecnie wyłączone z wynajmu.';
+        }
+
+        $pausedUntil = $car->getPausedUntil();
+        if ($pausedUntil !== null && $start <= \DateTimeImmutable::createFromInterface($pausedUntil)->setTime(23, 59, 59)) {
+            return 'To auto jest czasowo wstrzymane do ' . $pausedUntil->format('Y-m-d') . '. Wybierz termin po tej dacie.';
+        }
+
+        return null;
+    }
 
     private function isValidToken(string $id, ?string $token): bool
     {

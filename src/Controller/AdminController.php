@@ -10,6 +10,8 @@ use App\Entity\Reservation;
 use App\Entity\User;
 use App\Security\LoginIpBlocker;
 use App\Service\AdminLogger;
+use App\Service\ReservationStatusChange;
+use App\Service\ReservationWorkflow;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,6 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use App\Repository\ReservationStatusLogRepository;
 use App\Repository\UserRepository;
 use App\Entity\Notification;
 use App\Entity\Invoice;
@@ -368,7 +371,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/reservations/bulk', name: 'admin_reservations_bulk', methods: ['POST'])]
-    public function reservationsBulk(Request $request, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function reservationsBulk(Request $request, EntityManagerInterface $em, AdminLogger $logger, ReservationWorkflow $workflow): Response
     {
         if (!$this->isCsrfTokenValid('admin_reservations_bulk', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -411,6 +414,7 @@ class AdminController extends AbstractController
         }
 
         $changed = 0;
+        $skipped = 0;
         $blockedByInvoice = 0;
 
         foreach ($reservations as $r) {
@@ -418,21 +422,15 @@ class AdminController extends AbstractController
                 continue;
             }
 
-            if ($action === 'accept') {
-                $r->setStatus('accepted');
-                $changed++;
-                continue;
-            }
+            if ($action !== 'delete') {
+                [$newStatus, $allowedFrom] = match ($action) {
+                    'accept' => [Reservation::STATUS_ACCEPTED, [Reservation::STATUS_PENDING]],
+                    'reject' => [Reservation::STATUS_REJECTED, [Reservation::STATUS_PENDING]],
+                    'complete' => [Reservation::STATUS_COMPLETED, [Reservation::STATUS_ACCEPTED]],
+                };
 
-            if ($action === 'reject') {
-                $r->setStatus('rejected');
-                $changed++;
-                continue;
-            }
-
-            if ($action === 'complete') {
-                $r->setStatus('completed');
-                $changed++;
+                $result = $workflow->changeStatus($r, $newStatus, $this->getUser(), 'Changed by admin (bulk)', $allowedFrom);
+                $result === ReservationStatusChange::Changed ? $changed++ : $skipped++;
                 continue;
             }
 
@@ -481,11 +479,16 @@ class AdminController extends AbstractController
         $logger->log('reservation.bulk.' . $action, 'Reservation', null, [
             'ids' => $ids,
             'changed' => $changed,
+            'skipped' => $skipped,
             'blockedByInvoice' => $blockedByInvoice,
         ]);
 
         if ($action === 'delete' && $blockedByInvoice > 0) {
-            $this->addFlash('warning', 'Niektóre rezerwacje nie zostały usunięte, ponieważ mają przypisaną fakturę.');
+            $this->addFlash('warning', 'Niektóre rezerwacje nie zostały usunięte, ponieważ mają przypisane rozliczenie.');
+        }
+
+        if ($skipped > 0) {
+            $this->addFlash('warning', "Pominięto: {$skipped} (niewłaściwy status lub zajęty termin).");
         }
 
         $msg = match ($action) {
@@ -501,15 +504,16 @@ class AdminController extends AbstractController
     }
 
     #[Route('/reservations/{id}', name: 'admin_reservation_show', methods: ['GET'])]
-    public function reservationShow(#[MapEntity(id: 'id')] Reservation $reservation): Response
+    public function reservationShow(#[MapEntity(id: 'id')] Reservation $reservation, ReservationStatusLogRepository $logRepo): Response
     {
         return $this->render('admin/reservation_show.html.twig', [
             'r' => $reservation,
+            'logs' => $logRepo->findForReservation((int) $reservation->getId()),
         ]);
     }
 
     #[Route('/reservations/{id}/status', name: 'admin_reservation_set_status', methods: ['POST'])]
-    public function reservationSetStatus(Request $request, #[MapEntity(id: 'id')] Reservation $reservation, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function reservationSetStatus(Request $request, #[MapEntity(id: 'id')] Reservation $reservation, ReservationWorkflow $workflow, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_reservation_set_status_' . $reservation->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -523,8 +527,14 @@ class AdminController extends AbstractController
             return $this->redirectToRoute('admin_reservation_show', ['id' => $reservation->getId()]);
         }
 
-        $reservation->setStatus($status);
-        $em->flush();
+        $result = $workflow->changeStatus($reservation, $status, $this->getUser(), 'Changed by admin');
+
+        if ($result !== ReservationStatusChange::Changed) {
+            $this->addFlash('warning', $result === ReservationStatusChange::Collision
+                ? 'Nie można zmienić statusu: termin jest zajęty przez inną rezerwację.'
+                : 'Rezerwacja ma już wybrany status.');
+            return $this->redirectToRoute('admin_reservation_show', ['id' => $reservation->getId()]);
+        }
 
         $logger->log('reservation.set_status', 'Reservation', $reservation->getId(), ['status' => $status]);
 
@@ -533,14 +543,26 @@ class AdminController extends AbstractController
     }
 
     #[Route('/reservation/accept/{id}', name: 'admin_accept_reservation', methods: ['POST'])]
-    public function acceptReservation(Request $request, #[MapEntity(id: 'id')] Reservation $reservation, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function acceptReservation(Request $request, #[MapEntity(id: 'id')] Reservation $reservation, ReservationWorkflow $workflow, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_accept_reservation_' . $reservation->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
         }
 
-        $reservation->setStatus('accepted');
-        $em->flush();
+        $result = $workflow->changeStatus(
+            $reservation,
+            Reservation::STATUS_ACCEPTED,
+            $this->getUser(),
+            'Accepted by admin',
+            [Reservation::STATUS_PENDING]
+        );
+
+        if ($result !== ReservationStatusChange::Changed) {
+            $this->addFlash('warning', $result === ReservationStatusChange::Collision
+                ? 'Nie można zaakceptować: termin jest już zajęty.'
+                : 'Zaakceptować można tylko rezerwację oczekującą.');
+            return $this->redirectToRoute('admin_reservations');
+        }
 
         $logger->log('reservation.accept', 'Reservation', $reservation->getId(), ['status' => 'accepted']);
 
@@ -549,14 +571,24 @@ class AdminController extends AbstractController
     }
 
     #[Route('/reservation/reject/{id}', name: 'admin_reject_reservation', methods: ['POST'])]
-    public function rejectReservation(Request $request, #[MapEntity(id: 'id')] Reservation $reservation, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function rejectReservation(Request $request, #[MapEntity(id: 'id')] Reservation $reservation, ReservationWorkflow $workflow, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_reject_reservation_' . $reservation->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
         }
 
-        $reservation->setStatus('rejected');
-        $em->flush();
+        $result = $workflow->changeStatus(
+            $reservation,
+            Reservation::STATUS_REJECTED,
+            $this->getUser(),
+            'Rejected by admin',
+            [Reservation::STATUS_PENDING]
+        );
+
+        if ($result !== ReservationStatusChange::Changed) {
+            $this->addFlash('warning', 'Odrzucić można tylko rezerwację oczekującą.');
+            return $this->redirectToRoute('admin_reservations');
+        }
 
         $logger->log('reservation.reject', 'Reservation', $reservation->getId(), ['status' => 'rejected']);
 
@@ -586,7 +618,7 @@ class AdminController extends AbstractController
                 'reservationId' => $reservation->getId(),
             ]);
 
-            $this->addFlash('warning', 'Nie można usunąć rezerwacji, ponieważ ma przypisaną fakturę.');
+            $this->addFlash('warning', 'Nie można usunąć rezerwacji, ponieważ ma przypisane rozliczenie.');
             return $this->redirectToRoute('admin_reservation_show', ['id' => $reservation->getId()]);
         }
 

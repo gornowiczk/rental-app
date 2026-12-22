@@ -104,7 +104,7 @@ class NotificationService
             $reservation->getUser(),
             'Rezerwacja zaakceptowana',
             sprintf(
-                'Właściciel zaakceptował Twoją rezerwację %s %s (%s → %s).',
+                'Twoja rezerwacja %s %s (%s → %s) została zaakceptowana.',
                 $reservation->getCar()->getBrand(),
                 $reservation->getCar()->getModel(),
                 $reservation->getStartDate()->format('Y-m-d'),
@@ -122,7 +122,7 @@ class NotificationService
             $reservation->getUser(),
             'Rezerwacja odrzucona',
             sprintf(
-                'Właściciel odrzucił Twoją rezerwację %s %s (%s → %s).',
+                'Twoja rezerwacja %s %s (%s → %s) została odrzucona.',
                 $reservation->getCar()->getBrand(),
                 $reservation->getCar()->getModel(),
                 $reservation->getStartDate()->format('Y-m-d'),
@@ -134,20 +134,21 @@ class NotificationService
         );
     }
 
-    public function reservationCancelled(Reservation $reservation): void
+    public function reservationCancelled(Reservation $reservation, bool $notifyRenter = false): void
     {
-        $this->notify(
-            $reservation->getCar()->getOwner(),
-            'Rezerwacja anulowana',
-            sprintf(
-                'Najemca anulował rezerwację auta %s %s (%s → %s).',
-                $reservation->getCar()->getBrand(),
-                $reservation->getCar()->getModel(),
-                $reservation->getStartDate()->format('Y-m-d'),
-                $reservation->getEndDate()->format('Y-m-d')
-            ),
-            $reservation
+        $body = sprintf(
+            'Rezerwacja auta %s %s (%s → %s) została anulowana.',
+            $reservation->getCar()->getBrand(),
+            $reservation->getCar()->getModel(),
+            $reservation->getStartDate()->format('Y-m-d'),
+            $reservation->getEndDate()->format('Y-m-d')
         );
+
+        $this->notify($reservation->getCar()->getOwner(), 'Rezerwacja anulowana', $body, $reservation);
+
+        if ($notifyRenter) {
+            $this->notify($reservation->getUser(), 'Rezerwacja anulowana', $body, $reservation);
+        }
     }
 
     public function reservationCompleted(Reservation $reservation): void

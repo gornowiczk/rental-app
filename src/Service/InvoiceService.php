@@ -7,18 +7,16 @@ use App\Entity\Reservation;
 use App\Repository\InvoiceRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 final class InvoiceService
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly InvoiceRepository $invoiceRepo,
-        private readonly ParameterBagInterface $params,
     ) {}
 
     /**
-     * Tworzy fakturę (snapshot) jeśli:
+     * Tworzy rozliczenie najmu (snapshot) jeśli:
      * - rezerwacja ma status completed
      * - wantsInvoice = true
      * - nie istnieje jeszcze Invoice dla tej rezerwacji
@@ -69,14 +67,15 @@ final class InvoiceService
         $invoice->setIssuedAt($issuedAt);
         $invoice->setSaleDate($saleDate);
 
-        $vatRateStr = (string) $this->getParam('vat_rate', '0.2300');
-        $invoice->setVatRate($vatRateStr);
+        // Wynajmującym jest właściciel auta (osoba prywatna), a nie platforma,
+        // dlatego dokument nie jest fakturą i nie zawiera podatku VAT.
+        $owner = $reservation->getCar()->getOwner();
+        $ownerName = trim($owner->getFirstName() . ' ' . $owner->getLastName());
 
-        $invoice->setSellerName((string) $this->getParam('seller_name', 'CarRental'));
-        $invoice->setSellerAddress((string) $this->getParam('seller_address', ''));
-        $invoice->setSellerNip((string) $this->getParam('seller_nip', ''));
-        $invoice->setSellerBank($this->nullableString($this->getParam('seller_bank', null)));
-        $invoice->setSellerIban($this->nullableString($this->getParam('seller_iban', null)));
+        $invoice->setSellerName($ownerName !== '' ? $ownerName : $owner->getEmail());
+        $invoice->setSellerAddress((string) $owner->getAddress());
+        $invoice->setSellerNip('');
+        $invoice->setVatRate('0.0000');
 
         $buyerName = trim((string) $reservation->getInvoiceName());
 
@@ -102,7 +101,7 @@ final class InvoiceService
         $buyerNip = trim((string) $reservation->getInvoiceNip());
 
         if ($buyerName === '' || $buyerAddr === '') {
-            throw new \RuntimeException('Brak danych nabywcy do faktury.');
+            throw new \RuntimeException('Brak danych najemcy do rozliczenia.');
         }
 
         $invoice->setBuyerName($buyerName);
@@ -134,13 +133,9 @@ final class InvoiceService
             ? (float) $reservation->getTotalPrice()
             : ($days * $pricePerDay);
 
-        $vat = (float) $vatRateStr;
-        $net = $gross / (1.0 + $vat);
-        $vatAmount = $gross - $net;
-
         $invoice->setGrossTotal($this->money($gross));
-        $invoice->setNetTotal($this->money($net));
-        $invoice->setVatAmount($this->money($vatAmount));
+        $invoice->setNetTotal($this->money($gross));
+        $invoice->setVatAmount('0.00');
 
         $invoiceNumber = $this->generateMonthlyNumber($issuedAt);
         $invoice->setInvoiceNumber($invoiceNumber);
@@ -150,7 +145,7 @@ final class InvoiceService
 
     private function generateMonthlyNumber(\DateTimeImmutable $date): string
     {
-        $prefix = 'FV/'.$date->format('m/Y').'/';
+        $prefix = 'RN/'.$date->format('m/Y').'/';
 
         $last = $this->invoiceRepo->createQueryBuilder('i')
             ->select('i.invoiceNumber')
@@ -192,24 +187,5 @@ final class InvoiceService
     private function money(float $value): string
     {
         return number_format(round($value, 2), 2, '.', '');
-    }
-
-    private function getParam(string $key, mixed $default = null): mixed
-    {
-        if (method_exists($this->params, 'has') && $this->params->has($key)) {
-            return $this->params->get($key);
-        }
-
-        return $default;
-    }
-
-    private function nullableString(mixed $v): ?string
-    {
-        if ($v === null) {
-            return null;
-        }
-
-        $s = trim((string) $v);
-        return $s === '' ? null : $s;
     }
 }

@@ -293,7 +293,7 @@
                         <th>Od</th>
                         <th>Do</th>
                         <th>Status</th>
-                        <th>Faktura</th>
+                        <th>Rozliczenie</th>
                         <th class="text-end">Akcje</th>
                     </tr>
                 </thead>
@@ -379,7 +379,7 @@
                                         {% if r.status == 'completed' and r.wantsInvoice %}
                                             <a class="btn btn-sm btn-outline-success"
                                             href="{{ path('app_invoice_generate', {id: r.id}) }}">
-                                                Faktura
+                                                Rozliczenie
                                             </a>
                                         {% endif %}
                                     {% endif %}

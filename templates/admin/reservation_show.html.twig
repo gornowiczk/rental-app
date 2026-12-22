@@ -285,15 +285,15 @@
                     {% if r.status == 'completed' and r.wantsInvoice %}
                         <a class="btn btn-outline-success"
                         href="{{ path('app_invoice_generate', {'id': r.id}) }}">
-                            💰 Pobierz fakturę (PDF)
+                            💰 Pobierz rozliczenie (PDF)
                         </a>
                     {% elseif r.status == 'accepted' and r.wantsInvoice %}
                         <button class="btn btn-outline-success" disabled>
-                            💰 Faktura po zakończeniu
+                            💰 Rozliczenie po zakończeniu
                         </button>
                     {% else %}
                         <button class="btn btn-outline-success" disabled>
-                            💰 Faktura: NIE WYBRANO
+                            💰 Rozliczenie: NIE WYBRANO
                         </button>
                     {% endif %}
                 </div>
@@ -338,11 +338,11 @@
                 </div>
             {% endif %}
 
-            <div class="admin-section-title">Faktura</div>
+            <div class="admin-section-title">Rozliczenie</div>
 
             <div class="admin-soft-box">
                 <div class="mb-3">
-                    <strong>Chce fakturę:</strong>
+                    <strong>Chce rozliczenie:</strong>
                     {% if r.wantsInvoice %}
                         <span class="admin-invoice-yes">TAK</span>
                     {% else %}
@@ -355,7 +355,7 @@
                     <div class="mb-1"><strong>Adres:</strong> {{ r.invoiceAddress ?: '—' }}</div>
                     <div class="mb-1"><strong>NIP:</strong> {{ r.invoiceNip ?: '—' }}</div>
                 {% else %}
-                    <div class="text-muted">Brak danych do faktury.</div>
+                    <div class="text-muted">Brak danych do rozliczenia.</div>
                 {% endif %}
             </div>
         </div>
