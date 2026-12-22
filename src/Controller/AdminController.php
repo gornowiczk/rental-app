@@ -956,6 +956,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/admins', name: 'admin_admins', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function admins(
         Request $request,
         UserRepository $userRepository,
@@ -1022,6 +1023,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/admins/{id}/update-roles', name: 'admin_update_admin_roles', methods: ['POST'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function updateAdminRoles(
         Request $request,
         #[MapEntity(id: 'id')] User $user,
@@ -1062,6 +1064,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/admins/{id}/delete', name: 'admin_delete_admin', methods: ['POST'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function deleteAdmin(
         Request $request,
         #[MapEntity(id: 'id')] User $user,
