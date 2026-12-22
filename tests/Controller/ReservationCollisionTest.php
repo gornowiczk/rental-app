@@ -65,6 +65,7 @@ class ReservationCollisionTest extends RentalTestCase
         )->form();
         self::assertSame('600700800', $form['reservation_confirm[phoneNumber]']->getValue());
         $form['reservation_confirm[rentalLocation]'] = 'Gdynia';
+        $form['reservation_confirm[acceptTerms]']->tick();
         $this->client->submit($form);
 
         self::assertResponseRedirects('/reservations');
@@ -74,6 +75,18 @@ class ReservationCollisionTest extends RentalTestCase
         self::assertSame('300.00', $reservation->getTotalPrice());
         self::assertSame(1, $this->countStatusLogs($reservation));
         self::assertSame(1, $this->countNotifications($reservation));
+    }
+
+    public function testReservationRequiresAcceptedTerms(): void
+    {
+        $car = $this->createCar($this->createUser('owner@collision.test'));
+        $this->client->loginUser($this->createUser('renter@collision.test'));
+        $form = $this->openConfirmation($car->getId(), 3, 6)->filter('form[name="reservation_confirm"]')->form();
+        $form['reservation_confirm[rentalLocation]'] = 'Gdynia';
+        $this->client->submit($form);
+
+        self::assertNull($this->em->getRepository(Reservation::class)->findOneBy(['car' => $car]));
+        self::assertStringContainsString('Zaakceptuj regulamin, aby złożyć rezerwację.', $this->client->getResponse()->getContent());
     }
 
     public function testCalendarLeavesReturnDayFree(): void

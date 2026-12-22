@@ -77,6 +77,22 @@ class AccountSecurityTest extends RentalTestCase
         self::assertNotNull($this->em->getRepository(User::class)->findOneBy(['email' => 'nowy@security.test']));
     }
 
+    public function testRegistrationRequiresAcceptedTerms(): void
+    {
+        $this->register('nowy@security.test', self::PASSWORD, false);
+
+        self::assertNull($this->em->getRepository(User::class)->findOneBy(['email' => 'nowy@security.test']));
+        self::assertStringContainsString('Zaakceptuj regulamin, aby utworzyć konto.', $this->client->getResponse()->getContent());
+    }
+
+    public function testTermsArePublic(): void
+    {
+        $this->client->request('GET', '/regulamin');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Regulamin serwisu CarRental');
+    }
+
     private function login(string $password): void
     {
         $server = ['REMOTE_ADDR' => $this->ip];
@@ -88,7 +104,7 @@ class AccountSecurityTest extends RentalTestCase
         ], [], $server);
     }
 
-    private function register(string $email, string $password): void
+    private function register(string $email, string $password, bool $acceptTerms = true): void
     {
         $form = $this->client->request('GET', '/register')->filter('form[name="registration_form"]')->form([
             'registration_form[firstName]' => 'Jan',
@@ -96,6 +112,7 @@ class AccountSecurityTest extends RentalTestCase
             'registration_form[email]' => $email,
             'registration_form[plainPassword][first]' => $password,
             'registration_form[plainPassword][second]' => $password,
+            'registration_form[acceptTerms]' => $acceptTerms,
         ]);
         $this->client->submit($form);
     }

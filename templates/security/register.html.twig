@@ -198,6 +198,14 @@
                     {{ form_errors(registrationForm.plainPassword) }}
                 </div>
 
+                <div class="form-check mb-3">
+                    {{ form_widget(registrationForm.acceptTerms, {attr: {class: 'form-check-input'}}) }}
+                    <label class="form-check-label" for="{{ registrationForm.acceptTerms.vars.id }}">
+                        Akceptuję <a href="{{ path('app_terms') }}" target="_blank" rel="noopener">regulamin</a> serwisu.
+                    </label>
+                    <div class="auth-error">{{ form_errors(registrationForm.acceptTerms) }}</div>
+                </div>
+
                 {{ form_rest(registrationForm) }}
 
                 <button type="submit" class="btn btn-primary w-100 auth-btn">

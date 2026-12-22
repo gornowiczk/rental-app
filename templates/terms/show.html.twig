@@ -1,0 +1,87 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Regulamin{% endblock %}
+
+{% block body %}
+<div class="card border-0 shadow-sm mx-auto" style="max-width: 860px;">
+    <div class="card-body p-4 p-md-5">
+        <h1 class="h3 fw-bold mb-1">Regulamin serwisu CarRental</h1>
+        <p class="text-muted">Obowiązuje od 22 grudnia 2026 r.</p>
+
+        <div class="alert alert-info">
+            CarRental jest wersją demonstracyjną przygotowaną w ramach projektu inżynierskiego.
+            Nie służy do zawierania rzeczywistych umów. Nie podawaj w nim prawdziwych danych osobowych.
+        </div>
+
+        <h2 class="h5 mt-4">§ 1. Postanowienia ogólne</h2>
+        <ol>
+            <li>Regulamin określa zasady korzystania z serwisu CarRental, w tym zakładania konta, dodawania pojazdów i składania rezerwacji.</li>
+            <li>Operatorem serwisu jest autor projektu CarRental.</li>
+            <li>Serwis umożliwia kontakt osób prywatnych, które udostępniają pojazdy (Wynajmujący), z osobami, które chcą je wynająć (Najemcy).</li>
+            <li>CarRental udostępnia platformę i nie jest stroną umowy najmu. Umowę zawierają Wynajmujący i Najemca.</li>
+        </ol>
+
+        <h2 class="h5 mt-4">§ 2. Konto użytkownika</h2>
+        <ol>
+            <li>Ogłoszenia można przeglądać bez konta. Złożenie rezerwacji i dodanie pojazdu wymaga rejestracji i akceptacji regulaminu.</li>
+            <li>Ten sam użytkownik może być zarówno Wynajmującym, jak i Najemcą.</li>
+            <li>Użytkownik podaje dane, którymi ma prawo się posługiwać, i nie udostępnia hasła innym osobom.</li>
+            <li>Administrator może zablokować konto w razie naruszenia regulaminu lub prawa.</li>
+        </ol>
+
+        <h2 class="h5 mt-4">§ 3. Obowiązki Wynajmującego</h2>
+        <ol>
+            <li>Wynajmujący dodaje tylko pojazdy, którymi ma prawo rozporządzać, i podaje ich prawdziwy opis, cenę oraz lokalizację.</li>
+            <li>Wynajmujący odpowiada za to, aby pojazd był sprawny technicznie, dopuszczony do ruchu i objęty obowiązkowym ubezpieczeniem OC.</li>
+            <li>Zdjęcia nie mogą naruszać praw innych osób. Zaleca się zasłonięcie tablic rejestracyjnych.</li>
+        </ol>
+
+        <h2 class="h5 mt-4">§ 4. Rezerwacja</h2>
+        <ol>
+            <li>Najemca wybiera wolny termin i składa rezerwację. Do czasu decyzji Wynajmującego ma ona status „oczekująca” i blokuje wybrany termin.</li>
+            <li>Wynajmujący akceptuje albo odrzuca rezerwację. O decyzji Najemca otrzymuje powiadomienie.</li>
+            <li>Dzień zwrotu pojazdu nie jest wliczany do liczby dób i może być dniem rozpoczęcia kolejnego najmu.</li>
+            <li>Najemca może samodzielnie anulować rezerwację oczekującą nie później niż 24 godziny przed dniem rozpoczęcia najmu, licząc od północy tego dnia.</li>
+            <li>Zmiana terminu jest możliwa, jeżeli nowy termin jest wolny. Wniosek o zmianę terminu wymaga zgody Wynajmującego.</li>
+            <li>Zaakceptowana rezerwacja jest oznaczana jako zakończona po upływie dnia zwrotu pojazdu.</li>
+        </ol>
+
+        <h2 class="h5 mt-4">§ 5. Zasady najmu i zwrotu pojazdu</h2>
+        <ol>
+            <li>Po zaakceptowaniu rezerwacji strony mogą pobrać umowę najmu w formacie PDF. Szczegółowe prawa i obowiązki stron określa ta umowa.</li>
+            <li>Najemca musi posiadać uprawnienia do kierowania pojazdem i korzystać z niego zgodnie z przeznaczeniem i przepisami prawa.</li>
+            <li>Najemca nie może oddać pojazdu do używania innej osobie bez zgody Wynajmującego.</li>
+            <li>Najemca zwraca pojazd w uzgodnionym terminie i niezwłocznie zgłasza Wynajmującemu awarię, szkodę lub utratę pojazdu.</li>
+        </ol>
+
+        <h2 class="h5 mt-4">§ 6. Płatności i rozliczenie</h2>
+        <ol>
+            <li>Kwota najmu jest iloczynem liczby dób i ceny za dobę podanej w rezerwacji.</li>
+            <li>Serwis nie obsługuje płatności ani kaucji. Strony rozliczają się bezpośrednio między sobą.</li>
+            <li>Jeżeli Najemca wybrał tę opcję, po zakończeniu najmu można wygenerować dokument „Rozliczenie najmu”. Nie jest on fakturą VAT.</li>
+        </ol>
+
+        <h2 class="h5 mt-4">§ 7. Opinie i treści użytkowników</h2>
+        <ol>
+            <li>Opinię o pojeździe może dodać Najemca, który ma zakończoną rezerwację tego pojazdu.</li>
+            <li>Zabronione jest zamieszczanie treści bezprawnych, obraźliwych lub wprowadzających w błąd.</li>
+        </ol>
+
+        <h2 class="h5 mt-4">§ 8. Dane osobowe</h2>
+        <ol>
+            <li>Serwis przetwarza dane podane w profilu i rezerwacji w celu prowadzenia konta, obsługi rezerwacji i przygotowania dokumentów.</li>
+            <li>Dane potrzebne do zawarcia i wykonania umowy są widoczne dla drugiej strony rezerwacji oraz dla administratora serwisu.</li>
+            <li>Serwis zapisuje historię zmian statusu rezerwacji wraz z adresem IP i informacją o przeglądarce, aby zapewnić bezpieczeństwo i możliwość wyjaśnienia sporów.</li>
+        </ol>
+
+        <h2 class="h5 mt-4">§ 9. Odpowiedzialność i postanowienia końcowe</h2>
+        <ol>
+            <li>Za wykonanie umowy najmu odpowiadają jej strony.</li>
+            <li>Regulamin nie wyłącza ani nie ogranicza praw, które przysługują użytkownikom na podstawie bezwzględnie obowiązujących przepisów.</li>
+            <li>W sprawach nieuregulowanych stosuje się prawo polskie, w szczególności Kodeks cywilny.</li>
+        </ol>
+
+        <a class="btn btn-outline-secondary mt-3" href="{{ path('home') }}">Strona główna</a>
+    </div>
+</div>
+{% endblock %}

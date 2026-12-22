@@ -4,6 +4,7 @@ namespace App\Form;
 
 use App\Entity\Reservation;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -112,6 +113,13 @@ final class ReservationConfirmType extends AbstractType
                 ],
                 'constraints' => [
                     new Assert\Length(max: 30),
+                ],
+            ])
+            ->add('acceptTerms', CheckboxType::class, [
+                'label' => 'Potwierdzam dane rezerwacji i akceptuję regulamin',
+                'mapped' => false,
+                'constraints' => [
+                    new Assert\IsTrue(message: 'Zaakceptuj regulamin, aby złożyć rezerwację.'),
                 ],
             ]);
     }

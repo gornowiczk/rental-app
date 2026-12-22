@@ -438,10 +438,12 @@
                                 </div>
 
                                 <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" id="agreeRules" required>
-                                    <label class="form-check-label" for="agreeRules">
-                                        Potwierdzam poprawność danych rezerwacji i akceptuję regulamin najmu.
+                                    {{ form_widget(form.acceptTerms, {attr: {class: 'form-check-input'}}) }}
+                                    <label class="form-check-label" for="{{ form.acceptTerms.vars.id }}">
+                                        Potwierdzam poprawność danych rezerwacji i akceptuję
+                                        <a href="{{ path('app_terms') }}" target="_blank" rel="noopener">regulamin</a>.
                                     </label>
+                                    <div class="text-danger small">{{ form_errors(form.acceptTerms) }}</div>
                                 </div>
                             </div>
                         </div>
