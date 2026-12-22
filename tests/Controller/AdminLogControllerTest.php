@@ -71,12 +71,10 @@ class AdminLogControllerTest extends WebTestCase
 
         $this->client->loginUser($admin);
 
-        $this->client->request(
-            'GET',
-            '/admin/logs/logs'
-        );
-
-        self::assertResponseStatusCodeSame(403);
+        foreach (['/admin/logs/logs', '/admin/logs', '/admin/logs/export.csv'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(403, $url);
+        }
     }
 
     public function testSuperAdminCanAccessLogs(): void

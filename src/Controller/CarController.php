@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+
 use App\Entity\Car;
 use App\Entity\CarServiceLog;
 use App\Entity\Reservation;
@@ -136,7 +138,7 @@ final class CarController extends AbstractController
     }
 
     #[Route('/{id}/availability', name: 'app_car_availability', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function availability(Car $car, EntityManagerInterface $em): JsonResponse
+    public function availability(#[MapEntity(id: 'id')] Car $car, EntityManagerInterface $em): JsonResponse
     {
         $reservations = $em->getRepository(Reservation::class)->findBy([
             'car' => $car,
@@ -223,7 +225,7 @@ final class CarController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/{id}/edit', name: 'app_car_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function edit(Request $request, Car $car, EntityManagerInterface $em): Response
+    public function edit(Request $request, #[MapEntity(id: 'id')] Car $car, EntityManagerInterface $em): Response
     {
         if ($car->getOwner() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
@@ -321,7 +323,7 @@ final class CarController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/{id}/service-log/add', name: 'app_car_service_log_add', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function addServiceLog(Request $request, Car $car, EntityManagerInterface $em): Response
+    public function addServiceLog(Request $request, #[MapEntity(id: 'id')] Car $car, EntityManagerInterface $em): Response
     {
         if ($car->getOwner() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
@@ -372,7 +374,7 @@ final class CarController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/delete/{id}', name: 'app_delete_car', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function delete(Request $request, Car $car, EntityManagerInterface $em): Response
+    public function delete(Request $request, #[MapEntity(id: 'id')] Car $car, EntityManagerInterface $em): Response
     {
         if ($car->getOwner() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
@@ -405,7 +407,7 @@ final class CarController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/{id}/toggle', name: 'app_car_toggle', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function toggleAvailability(Request $request, Car $car, EntityManagerInterface $em): Response
+    public function toggleAvailability(Request $request, #[MapEntity(id: 'id')] Car $car, EntityManagerInterface $em): Response
     {
         if ($car->getOwner() !== $this->getUser()) {
             throw $this->createAccessDeniedException();

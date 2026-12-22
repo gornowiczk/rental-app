@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+
 use App\Entity\Reservation;
 use App\Repository\ReservationRepository;
 use Dompdf\Dompdf;
@@ -29,7 +31,7 @@ final class ContractController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/contract/{id}', name: 'app_contract_generate', methods: ['GET'])]
-    public function generateContract(Reservation $reservation): Response
+    public function generateContract(#[MapEntity(id: 'id')] Reservation $reservation): Response
     {
         $user = $this->getUser();
 
@@ -74,7 +76,7 @@ final class ContractController extends AbstractController
     }
     #[IsGranted('ROLE_USER')]
     #[Route('/protocol/{id}', name: 'app_protocol_generate', methods: ['GET'])]
-    public function generateProtocol(Reservation $reservation): Response
+    public function generateProtocol(#[MapEntity(id: 'id')] Reservation $reservation): Response
     {
         $user = $this->getUser();
 

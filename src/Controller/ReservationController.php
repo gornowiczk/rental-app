@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+
 use App\Entity\Car;
 use App\Entity\Invoice;
 use App\Entity\Reservation;
@@ -98,7 +100,7 @@ final class ReservationController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/cars/{id}/confirm', name: 'app_confirm_reservation', methods: ['GET', 'POST'])]
-    public function confirmReservation(Car $car, Request $request): Response
+    public function confirmReservation(#[MapEntity(id: 'id')] Car $car, Request $request): Response
     {
         $user = $this->getUser();
 
@@ -250,7 +252,7 @@ final class ReservationController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/{id}/accept', name: 'app_reservation_accept', methods: ['POST'])]
-    public function acceptReservation(Request $request, Reservation $reservation): Response
+    public function acceptReservation(Request $request, #[MapEntity(id: 'id')] Reservation $reservation): Response
     {
         if ($reservation->getCar()->getOwner() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
@@ -298,7 +300,7 @@ final class ReservationController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/{id}/reject', name: 'app_reservation_reject', methods: ['POST'])]
-    public function rejectReservation(Request $request, Reservation $reservation): Response
+    public function rejectReservation(Request $request, #[MapEntity(id: 'id')] Reservation $reservation): Response
     {
         if ($reservation->getCar()->getOwner() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
@@ -336,7 +338,7 @@ final class ReservationController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/{id}/cancel', name: 'app_reservation_cancel', methods: ['POST'])]
-    public function cancelReservation(Request $request, Reservation $reservation): Response
+    public function cancelReservation(Request $request, #[MapEntity(id: 'id')] Reservation $reservation): Response
     {
         if ($reservation->getUser() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
@@ -383,7 +385,7 @@ final class ReservationController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/{id}/change-end', name: 'app_reservation_change_end', methods: ['POST'])]
-    public function changeEndDate(Request $request, Reservation $reservation): Response
+    public function changeEndDate(Request $request, #[MapEntity(id: 'id')] Reservation $reservation): Response
     {
         if ($reservation->getUser() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
@@ -458,7 +460,7 @@ final class ReservationController extends AbstractController
     #[Route('/{id}/request-change-dates', name: 'app_reservation_request_change_dates', methods: ['POST'])]
     public function requestChangeDates(
         Request $request,
-        Reservation $reservation,
+        #[MapEntity(id: 'id')] Reservation $reservation,
         ReservationChangeRequestRepository $changeRepo
     ): Response {
         if ($reservation->getUser() !== $this->getUser()) {
@@ -558,7 +560,7 @@ final class ReservationController extends AbstractController
     #[Route('/change-request/{id}/accept', name: 'app_reservation_change_request_accept', methods: ['POST'])]
     public function acceptChangeRequest(
         Request $request,
-        ReservationChangeRequest $changeRequest
+        #[MapEntity(id: 'id')] ReservationChangeRequest $changeRequest
     ): Response {
         $reservation = $changeRequest->getReservation();
 
@@ -644,7 +646,7 @@ final class ReservationController extends AbstractController
     #[Route('/change-request/{id}/reject', name: 'app_reservation_change_request_reject', methods: ['POST'])]
     public function rejectChangeRequest(
         Request $request,
-        ReservationChangeRequest $changeRequest
+        #[MapEntity(id: 'id')] ReservationChangeRequest $changeRequest
     ): Response {
         $reservation = $changeRequest->getReservation();
 
@@ -697,7 +699,7 @@ final class ReservationController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/{id}/complete', name: 'app_reservation_complete', methods: ['POST'])]
-    public function completeReservation(Request $request, Reservation $reservation): Response
+    public function completeReservation(Request $request, #[MapEntity(id: 'id')] Reservation $reservation): Response
     {
         if ($reservation->getCar()->getOwner() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
@@ -771,7 +773,7 @@ final class ReservationController extends AbstractController
     #[Route('/{id}', name: 'app_reservations_show', methods: ['GET'])]
     public function show(
         Request $request,
-        Reservation $reservation,
+        #[MapEntity(id: 'id')] Reservation $reservation,
         ReservationStatusLogRepository $logRepo,
         InvoiceRepository $invoiceRepo,
         ReservationChangeRequestRepository $changeRepo

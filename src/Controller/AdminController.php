@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+
 use App\Entity\AdminLog;
 use App\Entity\Car;
 use App\Entity\Reservation;
@@ -499,7 +501,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/reservations/{id}', name: 'admin_reservation_show', methods: ['GET'])]
-    public function reservationShow(Reservation $reservation): Response
+    public function reservationShow(#[MapEntity(id: 'id')] Reservation $reservation): Response
     {
         return $this->render('admin/reservation_show.html.twig', [
             'r' => $reservation,
@@ -507,7 +509,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/reservations/{id}/status', name: 'admin_reservation_set_status', methods: ['POST'])]
-    public function reservationSetStatus(Request $request, Reservation $reservation, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function reservationSetStatus(Request $request, #[MapEntity(id: 'id')] Reservation $reservation, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_reservation_set_status_' . $reservation->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -531,7 +533,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/reservation/accept/{id}', name: 'admin_accept_reservation', methods: ['POST'])]
-    public function acceptReservation(Request $request, Reservation $reservation, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function acceptReservation(Request $request, #[MapEntity(id: 'id')] Reservation $reservation, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_accept_reservation_' . $reservation->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -547,7 +549,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/reservation/reject/{id}', name: 'admin_reject_reservation', methods: ['POST'])]
-    public function rejectReservation(Request $request, Reservation $reservation, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function rejectReservation(Request $request, #[MapEntity(id: 'id')] Reservation $reservation, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_reject_reservation_' . $reservation->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -566,7 +568,7 @@ class AdminController extends AbstractController
     #[IsGranted('ROLE_SUPER_ADMIN')]
     public function deleteReservation(
         Request $request,
-        Reservation $reservation,
+        #[MapEntity(id: 'id')] Reservation $reservation,
         EntityManagerInterface $em,
         AdminLogger $logger
     ): Response {
@@ -673,7 +675,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/car/{id}/toggle', name: 'admin_car_toggle', methods: ['POST'])]
-    public function carToggle(Request $request, Car $car, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function carToggle(Request $request, #[MapEntity(id: 'id')] Car $car, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_car_toggle_' . $car->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -689,7 +691,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/car/{id}/pause', name: 'admin_car_pause', methods: ['POST'])]
-    public function carPause(Request $request, Car $car, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function carPause(Request $request, #[MapEntity(id: 'id')] Car $car, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_car_pause_' . $car->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -720,7 +722,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/car/{id}/unpause', name: 'admin_car_unpause', methods: ['POST'])]
-    public function carUnpause(Request $request, Car $car, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function carUnpause(Request $request, #[MapEntity(id: 'id')] Car $car, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_car_unpause_' . $car->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -774,7 +776,7 @@ class AdminController extends AbstractController
 
     #[Route('/users/{id}', name: 'admin_user_show', methods: ['GET'])]
     public function userShow(
-        \App\Entity\User $user,
+        #[MapEntity(id: 'id')] \App\Entity\User $user,
         \App\Repository\ReservationRepository $reservationRepo,
         \App\Repository\CarRepository $carRepo
     ): Response {
@@ -796,7 +798,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/user/block/{id}', name: 'admin_block_user', methods: ['POST'])]
-    public function blockUser(Request $request, User $user, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function blockUser(Request $request, #[MapEntity(id: 'id')] User $user, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_block_user_' . $user->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -830,7 +832,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/user/unblock/{id}', name: 'admin_unblock_user', methods: ['POST'])]
-    public function unblockUser(Request $request, User $user, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function unblockUser(Request $request, #[MapEntity(id: 'id')] User $user, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_unblock_user_' . $user->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -850,7 +852,7 @@ class AdminController extends AbstractController
 
     #[Route('/user/toggle-admin/{id}', name: 'admin_toggle_admin', methods: ['POST'])]
     #[IsGranted('ROLE_SUPER_ADMIN')]
-    public function toggleAdmin(Request $request, User $user, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function toggleAdmin(Request $request, #[MapEntity(id: 'id')] User $user, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_toggle_admin_' . $user->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -886,7 +888,7 @@ class AdminController extends AbstractController
 
     #[Route('/user/toggle-manager/{id}', name: 'admin_toggle_manager', methods: ['POST'])]
     #[IsGranted('ROLE_SUPER_ADMIN')]
-    public function toggleManager(Request $request, User $user, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function toggleManager(Request $request, #[MapEntity(id: 'id')] User $user, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_toggle_manager_' . $user->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -990,7 +992,7 @@ class AdminController extends AbstractController
     #[Route('/admins/{id}/update-roles', name: 'admin_update_admin_roles', methods: ['POST'])]
     public function updateAdminRoles(
         Request $request,
-        User $user,
+        #[MapEntity(id: 'id')] User $user,
         EntityManagerInterface $em
     ): Response {
         $token = (string) $request->request->get('_token');
@@ -1030,7 +1032,7 @@ class AdminController extends AbstractController
     #[Route('/admins/{id}/delete', name: 'admin_delete_admin', methods: ['POST'])]
     public function deleteAdmin(
         Request $request,
-        User $user,
+        #[MapEntity(id: 'id')] User $user,
         EntityManagerInterface $em
     ): Response {
         $token = (string) $request->request->get('_token');
@@ -1053,7 +1055,7 @@ class AdminController extends AbstractController
 
     #[Route('/user/delete/{id}', name: 'admin_delete_user', methods: ['POST'])]
     #[IsGranted('ROLE_SUPER_ADMIN')]
-    public function deleteUser(Request $request, User $user, EntityManagerInterface $em, AdminLogger $logger): Response
+    public function deleteUser(Request $request, #[MapEntity(id: 'id')] User $user, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         if (!$this->isCsrfTokenValid('admin_delete_user_' . $user->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException('Błędny token.');
@@ -1084,7 +1086,7 @@ class AdminController extends AbstractController
     #[Route('/user/{id}/password', name: 'admin_user_password', methods: ['GET', 'POST'])]
     public function userPassword(
         Request $request,
-        User $user,
+        #[MapEntity(id: 'id')] User $user,
         EntityManagerInterface $em,
         UserPasswordHasherInterface $hasher,
         AdminLogger $logger
@@ -1135,7 +1137,7 @@ class AdminController extends AbstractController
     #[Route('/user/force-password/{id}', name: 'admin_force_password', methods: ['POST'])]
     public function forcePassword(
         Request $request,
-        User $user,
+        #[MapEntity(id: 'id')] User $user,
         EntityManagerInterface $em,
         AdminLogger $logger
     ): Response {
@@ -1163,7 +1165,8 @@ class AdminController extends AbstractController
         return $this->redirectToRoute('admin_users', ['q' => $user->getEmail()]);
     }
 
-    #[Route('/logs', name: 'admin_logs', methods: ['GET'])]
+    #[Route('/logs', name: 'admin_logs_overview', methods: ['GET'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function logs(Request $request, EntityManagerInterface $em): Response
     {
         $q = trim((string) $request->query->get('q', ''));
@@ -1246,6 +1249,7 @@ class AdminController extends AbstractController
     }
 
     #[Route('/logs/export.csv', name: 'admin_logs_export', methods: ['GET'])]
+    #[IsGranted('ROLE_SUPER_ADMIN')]
     public function logsExportCsv(Request $request, EntityManagerInterface $em, AdminLogger $logger): Response
     {
         $q = trim((string) $request->query->get('q', ''));

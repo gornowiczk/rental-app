@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ code }} | {{ title }} | CarRental</title>
+    <style>
+        body { margin: 0; background: #f5f7fa; color: #141a2a; font: 1rem/1.5 system-ui, sans-serif }
+        header { padding: 1rem 5%; background: #191f30; color: white; font-weight: 800 }
+        main { max-width: 34rem; margin: 14vh auto; padding: 1.5rem }
+        strong { color: #304ec4; font-size: 2rem }
+        h1 { margin: .25rem 0 }
+        a { display: inline-block; margin-top: 1rem; padding: .75rem 1rem; background: #304ec4; color: white; border-radius: 6px }
+    </style>
+</head>
+<body>
+    <header>CarRental</header>
+    <main>
+        <strong>{{ code }}</strong>
+        <h1>{{ title }}</h1>
+        <p>{{ message }}</p>
+        <a href="{{ path('home') }}">Wróć na stronę główną</a>
+    </main>
+</body>
+</html>

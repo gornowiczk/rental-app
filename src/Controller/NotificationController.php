@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+
 use App\Entity\Notification;
 use App\Repository\NotificationRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,7 +32,7 @@ class NotificationController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/{id}/read', name: 'app_notification_read', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function markAsRead(Request $request, Notification $notification, EntityManagerInterface $em): Response
+    public function markAsRead(Request $request, #[MapEntity(id: 'id')] Notification $notification, EntityManagerInterface $em): Response
     {
         if ($notification->getUser() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
@@ -65,7 +67,7 @@ class NotificationController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/{id}/open', name: 'app_notification_open', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function open(Notification $notification, EntityManagerInterface $em): Response
+    public function open(#[MapEntity(id: 'id')] Notification $notification, EntityManagerInterface $em): Response
     {
         if ($notification->getUser() !== $this->getUser()) {
             throw $this->createAccessDeniedException('Nie masz uprawnien do tej akcji.');

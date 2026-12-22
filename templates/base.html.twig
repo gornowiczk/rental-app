@@ -202,11 +202,11 @@
                                     <li><a class="dropdown-item" href="{{ path('admin_reports') }}">Raporty</a></li>
                                     <li><a class="dropdown-item" href="{{ path('admin_cars') }}">Auta</a></li>
                                     <li><a class="dropdown-item" href="{{ path('admin_users') }}">Użytkownicy</a></li>
-                                    <li><a class="dropdown-item" href="{{ path('admin_logs') }}">Logi</a></li>
                                     <li><a class="dropdown-item" href="{{ path('admin_health') }}">System health</a></li>
 
                                     {% if is_granted('ROLE_SUPER_ADMIN') %}
                                         <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" href="{{ path('admin_logs') }}">Logi</a></li>
                                         <li><a class="dropdown-item" href="{{ path('admin_admins') }}">🛡️ Admini</a></li>
                                     {% endif %}
                                 </ul>

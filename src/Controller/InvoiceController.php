@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+
 use App\Entity\Reservation;
 use App\Repository\InvoiceRepository;
 use App\Service\InvoiceService;
@@ -18,7 +20,7 @@ final class InvoiceController extends AbstractController
     #[Route('/reservations/{id}/invoice/create', name: 'app_invoice_create', methods: ['POST'])]
     public function create(
         Request $request,
-        Reservation $reservation,
+        #[MapEntity(id: 'id')] Reservation $reservation,
         InvoiceService $invoiceService,
     ): Response {
         $user = $this->getUser();
@@ -59,7 +61,7 @@ final class InvoiceController extends AbstractController
     #[IsGranted('ROLE_USER')]
     #[Route('/reservations/{id}/invoice', name: 'app_invoice_generate', methods: ['GET'])]
     public function generate(
-        Reservation $reservation,
+        #[MapEntity(id: 'id')] Reservation $reservation,
         Dompdf $dompdf,
         InvoiceRepository $invoiceRepo,
     ): Response {

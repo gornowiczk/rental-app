@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+
 use App\Entity\Car;
 use App\Entity\Reservation;
 use App\Entity\Review;
@@ -22,7 +24,7 @@ final class ReviewController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/add/{id}', name: 'app_review_add', methods: ['POST'])]
-    public function add(Request $request, Car $car): Response
+    public function add(Request $request, #[MapEntity(id: 'id')] Car $car): Response
     {
         $user = $this->getUser();
 
@@ -83,7 +85,7 @@ final class ReviewController extends AbstractController
 
     #[IsGranted('ROLE_USER')]
     #[Route('/delete/{id}', name: 'app_review_delete', methods: ['POST'])]
-    public function delete(Request $request, Review $review): Response
+    public function delete(Request $request, #[MapEntity(id: 'id')] Review $review): Response
     {
         if ($review->getUser() !== $this->getUser()) {
             throw $this->createAccessDeniedException();

@@ -270,10 +270,12 @@
                     <p class="admin-quick-text">Monitoruj aktywne, zakończone i odrzucone rezerwacje.</p>
                 </a>
 
-                <a href="{{ path('admin_logs') }}" class="admin-quick-link">
-                    <div class="admin-quick-title">Logi systemowe</div>
-                    <p class="admin-quick-text">Sprawdzaj zdarzenia, historię zmian i aktywność.</p>
-                </a>
+                {% if is_granted('ROLE_SUPER_ADMIN') %}
+                    <a href="{{ path('admin_logs') }}" class="admin-quick-link">
+                        <div class="admin-quick-title">Logi systemowe</div>
+                        <p class="admin-quick-text">Sprawdzaj zdarzenia, historię zmian i aktywność.</p>
+                    </a>
+                {% endif %}
 
                 <a href="{{ path('admin_health') }}" class="admin-quick-link">
                     <div class="admin-quick-title">System health</div>
@@ -393,7 +395,9 @@
                 <a href="{{ path('admin_users') }}" class="btn btn-primary">Użytkownicy</a>
                 <a href="{{ path('admin_cars') }}" class="btn btn-outline-secondary">Auta</a>
                 <a href="{{ path('admin_reservations') }}" class="btn btn-outline-secondary">Rezerwacje</a>
-                <a href="{{ path('admin_logs') }}" class="btn btn-outline-secondary">Logi</a>
+                {% if is_granted('ROLE_SUPER_ADMIN') %}
+                    <a href="{{ path('admin_logs') }}" class="btn btn-outline-secondary">Logi</a>
+                {% endif %}
                 <a href="{{ path('admin_health') }}" class="btn btn-outline-secondary">System health</a>
             </div>
         </div>
