@@ -3,6 +3,7 @@
 namespace App\Form;
 
 use App\Entity\Reservation;
+use App\Entity\User;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -112,7 +113,7 @@ final class ReservationConfirmType extends AbstractType
                     'placeholder' => 'Np. 1234567890',
                 ],
                 'constraints' => [
-                    new Assert\Length(max: 30),
+                    new Assert\Regex(pattern: User::NIP_PATTERN, message: 'NIP składa się z 10 cyfr.'),
                 ],
             ])
             ->add('acceptTerms', CheckboxType::class, [

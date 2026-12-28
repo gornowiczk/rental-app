@@ -32,6 +32,26 @@ class DocumentGenerationTest extends RentalTestCase
         self::assertSame((int) substr($first->getInvoiceNumber(), -4) + 1, (int) substr($second->getInvoiceNumber(), -4));
     }
 
+    public function testSettlementCountsDaysAcrossClockChange(): void
+    {
+        $timezone = date_default_timezone_get();
+        date_default_timezone_set('Europe/Warsaw');
+
+        try {
+            $reservation = $this->reservation(Reservation::STATUS_COMPLETED);
+            // W nocy z 27 na 28 marca 2027 r. zegary przesuwa się o godzinę do przodu.
+            $reservation->setStartDate(new \DateTime('2027-03-26'));
+            $reservation->setEndDate(new \DateTime('2027-03-29'));
+
+            $settlement = $this->issue($reservation);
+
+            self::assertSame(3, $settlement->getDays());
+            self::assertSame('300.00', $settlement->getGrossTotal());
+        } finally {
+            date_default_timezone_set($timezone);
+        }
+    }
+
     public function testSettlementIsNotIssuedBeforeCompletion(): void
     {
         self::assertNull($this->issue($this->reservation(Reservation::STATUS_ACCEPTED)));

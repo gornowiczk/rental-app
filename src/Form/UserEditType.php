@@ -39,10 +39,14 @@ class UserEditType extends AbstractType
                 'required' => false,
                 'attr' => ['class' => 'form-control', 'placeholder' => 'Podaj numer telefonu']
             ])
-            ->add('peselOrNip', TextType::class, [
-                'label' => 'PESEL / NIP',
+            ->add('nip', TextType::class, [
+                'label' => 'NIP (opcjonalnie)',
                 'required' => false,
-                'attr' => ['class' => 'form-control', 'placeholder' => 'Podaj PESEL lub NIP']
+                'attr' => ['class' => 'form-control', 'placeholder' => 'Np. 1234567890'],
+                'help' => 'Podaj tylko, jeśli prowadzisz firmę. NIP trafia do rozliczenia najmu.',
+                'constraints' => [
+                    new Assert\Regex(pattern: User::NIP_PATTERN, message: 'NIP składa się z 10 cyfr.'),
+                ],
             ])
             ->add('plainPassword', PasswordType::class, [
                 'label' => 'Nowe hasło (opcjonalnie)',

@@ -17,6 +17,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity(fields: ['email'], message: 'Konto z tym adresem e-mail już istnieje.')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    /** Dziesięć cyfr, opcjonalnie rozdzielonych myślnikami. PESEL ma ich jedenaście, więc nie przejdzie. */
+    public const NIP_PATTERN = '/^\d(?:-?\d){9}$/D';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
@@ -46,7 +49,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $address = null;
 
     #[ORM\Column(type: 'string', length: 32, nullable: true)]
-    private ?string $peselOrNip = null;
+    private ?string $nip = null;
 
     /** @var Collection<int, Notification> */
     #[ORM\OneToMany(mappedBy: 'user', targetEntity: Notification::class, cascade: ['remove'])]
@@ -191,14 +194,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getPeselOrNip(): ?string
+    public function getNip(): ?string
     {
-        return $this->peselOrNip;
+        return $this->nip;
     }
 
-    public function setPeselOrNip(?string $peselOrNip): self
+    public function setNip(?string $nip): self
     {
-        $this->peselOrNip = $peselOrNip;
+        $this->nip = $nip;
         return $this;
     }
 

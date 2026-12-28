@@ -49,3 +49,6 @@ php bin/console doctrine:database:create --env=test --if-not-exists
 php bin/console doctrine:migrations:migrate --env=test --no-interaction
 php bin/phpunit
 ```
+
+Te same testy uruchamia GitHub Actions po każdym wypchnięciu zmian (`.github/workflows/tests.yml`),
+na PHP 8.1 i MySQL 8.0. Na serwerze produkcyjnym testów się nie uruchamia.

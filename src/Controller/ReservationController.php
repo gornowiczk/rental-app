@@ -8,6 +8,7 @@ use App\Entity\Car;
 use App\Entity\Invoice;
 use App\Entity\Reservation;
 use App\Entity\ReservationChangeRequest;
+use App\Entity\User;
 use App\Repository\InvoiceRepository;
 use App\Repository\ReservationChangeRequestRepository;
 use App\Repository\ReservationRepository;
@@ -797,12 +798,10 @@ final class ReservationController extends AbstractController
             }
         }
 
-        if (method_exists($user, 'getPeselOrNip')) {
-            // Pole może zawierać PESEL, którego nie wolno przepisać jako NIP.
-            $nip = trim((string) $user->getPeselOrNip());
-            if (preg_match('/^\d{10}$/', str_replace('-', '', $nip)) && !$reservation->getInvoiceNip()) {
-                $reservation->setInvoiceNip($nip);
-            }
+        // Konta sprzed zmiany formularza mogą mieć w tym polu PESEL, który nie może trafić do rozliczenia.
+        $nip = (string) $user->getNip();
+        if (preg_match(User::NIP_PATTERN, $nip) && !$reservation->getInvoiceNip()) {
+            $reservation->setInvoiceNip($nip);
         }
     }
 

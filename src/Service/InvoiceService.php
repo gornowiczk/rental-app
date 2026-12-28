@@ -117,9 +117,7 @@ final class InvoiceService
         );
         $invoice->setItemName($itemName);
 
-        $days = method_exists($reservation, 'getDurationInDays')
-            ? $reservation->getDurationInDays()
-            : $this->rentalDays($reservation->getStartDate(), $reservation->getEndDate());
+        $days = $reservation->getDurationInDays();
 
         $invoice->setDays($days);
 
@@ -168,20 +166,6 @@ final class InvoiceService
         }
 
         return $prefix.sprintf('%04d', $next);
-    }
-
-   private function rentalDays(?\DateTimeInterface $start, ?\DateTimeInterface $end): int
-    {
-        if (!$start || !$end) {
-            return 1;
-        }
-
-        $s = \DateTimeImmutable::createFromInterface($start)->setTime(0, 0);
-        $e = \DateTimeImmutable::createFromInterface($end)->setTime(0, 0);
-
-        $days = (int) (($e->getTimestamp() - $s->getTimestamp()) / 86400);
-
-        return max(1, $days);
     }
 
     private function money(float $value): string

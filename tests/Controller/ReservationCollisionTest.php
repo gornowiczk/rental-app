@@ -41,6 +41,37 @@ class ReservationCollisionTest extends RentalTestCase
         yield 'odbiór w dniu zwrotu' => [15, 18, true];
     }
 
+    /**
+     * Terminy graniczne bez udziału innych rezerwacji.
+     *
+     * @dataProvider boundaryTerms
+     */
+    public function testBoundaryTerm(int $start, int $end, ?string $error): void
+    {
+        $car = $this->createCar($this->createUser('owner@collision.test'));
+        $this->client->loginUser($this->createUser('renter@collision.test'));
+
+        $this->openConfirmation($car->getId(), $start, $end);
+
+        if ($error === null) {
+            self::assertResponseIsSuccessful();
+
+            return;
+        }
+
+        self::assertResponseRedirects('/cars/' . $car->getId());
+        self::assertSame([$error], $this->flashes('danger'));
+    }
+
+    public static function boundaryTerms(): iterable
+    {
+        yield 'jedna doba' => [3, 4, null];
+        yield 'odbiór dzisiaj' => [0, 1, null];
+        yield 'odbiór i zwrot tego samego dnia' => [3, 3, 'Data zakończenia musi być późniejsza niż data rozpoczęcia.'];
+        yield 'zwrot przed odbiorem' => [5, 3, 'Data zakończenia musi być późniejsza niż data rozpoczęcia.'];
+        yield 'odbiór wczoraj' => [-1, 2, 'Nie można zarezerwować terminu w przeszłości.'];
+    }
+
     public function testRejectedAndCancelledReservationsDoNotBlockTerm(): void
     {
         $car = $this->createCar($this->createUser('owner@collision.test'));

@@ -62,6 +62,14 @@ class AccountSecurityTest extends RentalTestCase
         self::assertNull($this->em->getRepository(User::class)->findOneBy(['email' => 'nowy@security.test']));
     }
 
+    public function testInvalidEmailIsRejectedDuringRegistration(): void
+    {
+        $this->register('to-nie-jest-adres', self::PASSWORD);
+
+        self::assertNull($this->em->getRepository(User::class)->findOneBy(['email' => 'to-nie-jest-adres']));
+        self::assertStringContainsString('Podaj poprawny adres e-mail.', $this->client->getResponse()->getContent());
+    }
+
     public function testDuplicateEmailIsRejectedDuringRegistration(): void
     {
         $this->register('login@security.test', self::PASSWORD);
