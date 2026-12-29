@@ -4,6 +4,7 @@ namespace App\Tests;
 
 use App\Entity\AdminLog;
 use App\Entity\User;
+use App\Security\LoginIpBlocker;
 use App\Tests\Support\RentalTestCase;
 
 class AdminOperationsTest extends RentalTestCase
@@ -26,6 +27,25 @@ class AdminOperationsTest extends RentalTestCase
         $this->em->clear();
         self::assertTrue($this->em->find(User::class, $id)->isBlocked());
         self::assertSame(1, $this->em->getRepository(AdminLog::class)->count(['entityId' => $id, 'entity' => 'User']));
+    }
+
+    public function testAdminUnblocksIp(): void
+    {
+        $ip = '203.0.113.7';
+        $blocker = static::getContainer()->get(LoginIpBlocker::class);
+        $blocker->block($ip);
+        $log = new AdminLog();
+        $log->setAction('security.ip_blocked');
+        $log->setIp($ip);
+        $this->em->persist($log);
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/admin/security/ips');
+        self::assertResponseIsSuccessful();
+        $this->client->submit($crawler->filter('form[action="/admin/security/ip/unblock"]')->form());
+
+        self::assertResponseRedirects('/admin/security/ips');
+        self::assertFalse($blocker->isBlocked($ip));
     }
 
     /** @dataProvider exports */

@@ -1118,57 +1118,6 @@ class AdminController extends AbstractController
         return $this->redirectToRoute('admin_users');
     }
 
-    #[Route('/user/{id}/password', name: 'admin_user_password', methods: ['GET', 'POST'])]
-    public function userPassword(
-        Request $request,
-        #[MapEntity(id: 'id')] User $user,
-        EntityManagerInterface $em,
-        UserPasswordHasherInterface $hasher,
-        AdminLogger $logger
-    ): Response {
-        if (in_array('ROLE_SUPER_ADMIN', $user->getRoles(), true) && !$this->isGranted('ROLE_SUPER_ADMIN')) {
-            throw $this->createAccessDeniedException('Brak uprawnień do zmiany hasła SUPER_ADMIN.');
-        }
-
-        if ($this->getUser() instanceof User && $user->getId() === $this->getUser()->getId()) {
-            $this->addFlash('warning', 'Zmień swoje hasło w profilu, nie w panelu admina.');
-            return $this->redirectToRoute('admin_users');
-        }
-
-        if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('admin_user_password_' . $user->getId(), (string) $request->request->get('_token'))) {
-                throw $this->createAccessDeniedException('Błędny token.');
-            }
-
-            $plain = (string) $request->request->get('password', '');
-            $plain2 = (string) $request->request->get('password2', '');
-
-            if (mb_strlen($plain) < 8) {
-                $this->addFlash('danger', 'Hasło musi mieć minimum 8 znaków.');
-                return $this->redirectToRoute('admin_user_password', ['id' => $user->getId()]);
-            }
-
-            if ($plain !== $plain2) {
-                $this->addFlash('danger', 'Hasła nie są takie same.');
-                return $this->redirectToRoute('admin_user_password', ['id' => $user->getId()]);
-            }
-
-            $user->setPassword($hasher->hashPassword($user, $plain));
-            $em->flush();
-
-            $logger->log('user.reset_password', 'User', $user->getId(), [
-                'email' => $user->getEmail(),
-            ]);
-
-            $this->addFlash('success', 'Hasło zostało zresetowane.');
-            return $this->redirectToRoute('admin_users', ['q' => $user->getEmail()]);
-        }
-
-        return $this->render('admin/user_password.html.twig', [
-            'u' => $user,
-        ]);
-    }
-
     #[Route('/user/force-password/{id}', name: 'admin_force_password', methods: ['POST'])]
     public function forcePassword(
         Request $request,

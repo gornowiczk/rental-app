@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+{% block title %}Blokady IP{% endblock %}
+
+{% block body %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">Blokady IP</h1>
+        <p class="text-muted mb-0">Adresy zablokowane w ostatnich 7 dniach po nieudanych próbach logowania.</p>
+    </div>
+    <a href="{{ path('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm">Powrót do panelu</a>
+</div>
+
+<form method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-sm-5">
+        <input type="search" name="q" value="{{ filters.q }}" class="form-control" placeholder="Adres IP" aria-label="Adres IP">
+    </div>
+    <div class="col-auto form-check ms-2">
+        <input type="checkbox" name="onlyBlocked" value="1" id="onlyBlocked" class="form-check-input" {{ filters.onlyBlocked == '1' ? 'checked' }}>
+        <label for="onlyBlocked" class="form-check-label">Tylko aktywne blokady</label>
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary">Filtruj</button>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr><th>Adres IP</th><th>Ostatnia blokada</th><th>Stan</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for row in ips %}
+                    <tr>
+                        <td>{{ row.ip }}</td>
+                        <td>{{ row.lastAt|date('Y-m-d H:i') }}</td>
+                        <td>
+                            {% if row.isBlocked %}
+                                <span class="badge text-bg-danger">Zablokowany</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Blokada wygasła</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if row.isBlocked %}
+                                <form method="post" action="{{ path('admin_security_ip_unblock') }}">
+                                    <input type="hidden" name="ip" value="{{ row.ip }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('admin_unblock_ip_' ~ row.ip) }}">
+                                    <button class="btn btn-outline-primary btn-sm">Odblokuj</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="text-center text-muted py-4">Brak blokad w ostatnich 7 dniach.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

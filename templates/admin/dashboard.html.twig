@@ -398,6 +398,7 @@
                 {% if is_granted('ROLE_SUPER_ADMIN') %}
                     <a href="{{ path('admin_logs') }}" class="btn btn-outline-secondary">Logi</a>
                 {% endif %}
+                <a href="{{ path('admin_security_ips') }}" class="btn btn-outline-secondary">Blokady IP</a>
                 <a href="{{ path('admin_health') }}" class="btn btn-outline-secondary">System health</a>
             </div>
         </div>

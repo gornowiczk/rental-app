@@ -282,6 +282,16 @@
             border-radius: 1rem;
         }
 
+        @media (max-width: 420px) {
+            .flatpickr-calendar.inline .flatpickr-rContainer,
+            .flatpickr-calendar.inline .flatpickr-days,
+            .flatpickr-calendar.inline .dayContainer {
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
+            }
+        }
+
         .flatpickr-day.selected,
         .flatpickr-day.startRange,
         .flatpickr-day.endRange {
@@ -840,7 +850,7 @@
                 locale: 'pl',
                 inline: true,
                 mode: 'range',
-                weekNumbers: true,
+                weekNumbers: window.innerWidth > 420,
                 minDate: 'today',
                 disable: [isDisabled],
 
