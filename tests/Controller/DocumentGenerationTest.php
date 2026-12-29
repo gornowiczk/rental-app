@@ -68,6 +68,9 @@ class DocumentGenerationTest extends RentalTestCase
             self::assertResponseIsSuccessful();
             self::assertStringStartsWith('%PDF-', $this->client->getResponse()->getContent());
         }
+
+        $protocol = static::getContainer()->get('twig')->render('contract/protocol.html.twig', ['reservation' => $reservation]);
+        self::assertStringContainsString('Telefon: 600 100 200', $protocol, 'Protokół zawiera telefon właściciela.');
     }
 
     public function testContractAndProtocolRequireAcceptedReservation(): void
@@ -112,6 +115,7 @@ class DocumentGenerationTest extends RentalTestCase
         $owner = $this->createUser("owner-$suffix@document.test");
         $owner->setFirstName('Anna');
         $owner->setLastName('Właścicielska');
+        $owner->setPhone('600 100 200');
         $reservation = $this->createReservation(
             $this->createCar($owner),
             $this->createUser("renter-$suffix@document.test"),

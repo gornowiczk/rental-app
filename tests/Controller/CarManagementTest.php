@@ -4,6 +4,7 @@ namespace App\Tests;
 
 use App\Entity\Car;
 use App\Entity\CarServiceLog;
+use App\Entity\Reservation;
 use App\Tests\Support\RentalTestCase;
 use Symfony\Component\DomCrawler\Form;
 
@@ -33,6 +34,13 @@ class CarManagementTest extends RentalTestCase
         $stored = static::getContainer()->getParameter('kernel.project_dir') . '/public/uploads/cars/' . $car->getMainImage();
         self::assertFileExists($stored);
         unlink($stored);
+
+        $image = sprintf('img[src="/uploads/cars/%s"]', $car->getMainImage());
+        $reservation = $this->createReservation($car, $this->createUser('renter@car.test'), 5, 8, Reservation::STATUS_PENDING);
+        foreach (['/cars/my', '/owner/dashboard', '/reservations/' . $reservation->getId()] as $url) {
+            $this->client->request('GET', $url);
+            self::assertSelectorExists($image, $url);
+        }
     }
 
     /** @dataProvider invalidCars */

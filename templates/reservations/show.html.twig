@@ -191,7 +191,7 @@
         'cancelled': 'res-badge-cancelled'
     }[status] ?? 'res-badge-completed' %}
 
-    {% set carImage = reservation.car.mainImage ? asset('uploads/' ~ reservation.car.mainImage) : null %}
+    {% set carImage = reservation.car.mainImage ? asset('uploads/cars/' ~ reservation.car.mainImage) : null %}
 
     <div class="row g-4">
         <div class="col-lg-8">

@@ -152,7 +152,7 @@
             <td>
                 <strong>{{ ownerName ?: reservation.car.owner.email }}</strong><br>
                 Email: {{ reservation.car.owner.email }}<br>
-                Telefon: {{ reservation.car.owner.phoneNumber|default('—') }}
+                Telefon: {{ reservation.car.owner.phone ?: '—' }}
             </td>
         </tr>
     </table>
