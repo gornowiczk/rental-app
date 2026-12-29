@@ -62,11 +62,23 @@ class DocumentGenerationTest extends RentalTestCase
         $reservation = $this->reservation(Reservation::STATUS_COMPLETED);
         $this->issueAsRenter($reservation);
 
-        foreach (['app_invoice_generate', 'app_contract_generate'] as $route) {
+        foreach (['app_invoice_generate', 'app_contract_generate', 'app_protocol_generate'] as $route) {
             $this->client->request('GET', static::getContainer()->get('router')->generate($route, ['id' => $reservation->getId()]));
 
             self::assertResponseIsSuccessful();
             self::assertStringStartsWith('%PDF-', $this->client->getResponse()->getContent());
+        }
+    }
+
+    public function testContractAndProtocolRequireAcceptedReservation(): void
+    {
+        $reservation = $this->reservation(Reservation::STATUS_PENDING);
+        $this->client->loginUser($reservation->getUser());
+
+        foreach (['contract', 'protocol'] as $document) {
+            $this->client->request('GET', '/' . $document . '/' . $reservation->getId());
+
+            self::assertResponseRedirects();
         }
     }
 

@@ -72,4 +72,33 @@ class ResetPasswordControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/reset-password/check-email');
     }
+
+    public function testLinkFromEmailChangesPassword(): void
+    {
+        $user = (new User())->setEmail('me@example.com')->setPassword('test-password');
+        $this->em->persist($user);
+        $this->em->flush();
+        $this->client->disableReboot();
+
+        $crawler = $this->client->request('GET', '/reset-password');
+        $this->client->submit($crawler->filter('form')->form(['reset_password_request_form[email]' => 'me@example.com']));
+
+        self::assertEmailCount(1);
+        preg_match('~/reset-password/reset/[A-Za-z0-9]+~', self::getMailerMessage()->getHtmlBody(), $link);
+        $this->client->request('GET', $link[0]);
+        $crawler = $this->client->followRedirect();
+        $this->client->submit($crawler->filter('form')->form([
+            'change_password_form[plainPassword][first]' => 'Nowe-Haslo-2026!',
+            'change_password_form[plainPassword][second]' => 'Nowe-Haslo-2026!',
+        ]));
+
+        self::assertResponseRedirects('/');
+        $this->em->clear();
+        $user = $this->userRepository->findOneBy(['email' => 'me@example.com']);
+        self::assertTrue(static::getContainer()->get('security.user_password_hasher')->isPasswordValid($user, 'Nowe-Haslo-2026!'));
+
+        $this->client->request('GET', $link[0]);
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/reset-password', null, 'Link działa tylko raz.');
+    }
 }

@@ -101,6 +101,15 @@ class AccountSecurityTest extends RentalTestCase
         self::assertSelectorTextContains('h1', 'Regulamin serwisu CarRental');
     }
 
+    public function testUserCanLogOut(): void
+    {
+        $this->client->loginUser($this->em->getRepository(User::class)->findOneBy(['email' => 'login@security.test']));
+        $this->client->request('GET', '/logout');
+        $this->client->request('GET', '/reservations');
+
+        self::assertResponseRedirects('/login');
+    }
+
     private function login(string $password): void
     {
         $server = ['REMOTE_ADDR' => $this->ip];
