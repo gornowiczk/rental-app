@@ -43,6 +43,12 @@ class ReservationLifecycleTest extends RentalTestCase
         $this->submitAction($reservation, '/reservations/' . $reservation->getId() . '/complete');
 
         self::assertSame(Reservation::STATUS_COMPLETED, $this->reload($reservation)->getStatus());
+
+        $this->client->followRedirect();
+        $this->client->request('GET', '/reservations/' . $reservation->getId());
+        self::assertSelectorTextContains('body', 'Właściciel: ' . $reservation->getCar()->getOwner()->getFullName());
+        self::assertSelectorTextContains('body', 'Zakończono ręcznie przez właściciela');
+        self::assertSelectorTextContains('body', '3 doby');
     }
 
     /** @dataProvider decisions */

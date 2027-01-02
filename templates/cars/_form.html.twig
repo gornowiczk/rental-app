@@ -97,6 +97,19 @@
         margin-bottom: 0;
     }
 
+    .page-card .form-check-input {
+        border: 2px solid #64748b;
+    }
+
+    .page-card .form-check-input:checked {
+        border-color: #0d6efd;
+    }
+
+    .page-card label.required::after {
+        content: ' *';
+        color: #dc2626;
+    }
+
     .check-panel label,
     .check-panel .form-check-label {
         font-weight: 700;
@@ -296,6 +309,7 @@
                             <div class="section-title">Podstawowe dane</div>
                             <div class="section-subtitle">
                                 Informacje widoczne w ogłoszeniu i na liście dostępnych pojazdów.
+                                Pola oznaczone <span class="text-danger">*</span> są obowiązkowe.
                             </div>
 
                             <div class="row g-3">
@@ -536,7 +550,11 @@
                         </div>
 
                         <div class="check-panel mb-3">
-                            {{ form_row(form.isAvailable) }}
+                            <div class="form-check">
+                                {{ form_widget(form.isAvailable, {'attr': {'class': 'form-check-input'}}) }}
+                                {{ form_label(form.isAvailable, null, {'label_attr': {'class': 'form-check-label'}}) }}
+                                {{ form_errors(form.isAvailable) }}
+                            </div>
                         </div>
 
                         <div class="field-block">

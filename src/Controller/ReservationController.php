@@ -209,7 +209,7 @@ final class ReservationController extends AbstractController
                     Reservation::STATUS_PENDING,
                     $request->getClientIp(),
                     (string) $request->headers->get('User-Agent'),
-                    'Reservation created'
+                    'Złożono rezerwację'
                 );
 
                 return true;
@@ -251,7 +251,7 @@ final class ReservationController extends AbstractController
             $reservation,
             Reservation::STATUS_ACCEPTED,
             $this->getUser(),
-            'Accepted by owner',
+            'Zaakceptowano przez właściciela',
             [Reservation::STATUS_PENDING]
         );
 
@@ -286,7 +286,7 @@ final class ReservationController extends AbstractController
             $reservation,
             Reservation::STATUS_REJECTED,
             $this->getUser(),
-            'Rejected by owner',
+            'Odrzucono przez właściciela',
             [Reservation::STATUS_PENDING]
         );
 
@@ -318,7 +318,7 @@ final class ReservationController extends AbstractController
                 $reservation,
                 Reservation::STATUS_CANCELLED,
                 $this->getUser(),
-                'Cancelled by renter (>=24h before start)',
+                'Anulowano przez najemcę',
                 [Reservation::STATUS_PENDING]
             ) !== ReservationStatusChange::Changed
         ) {
@@ -393,7 +393,7 @@ final class ReservationController extends AbstractController
                 $request->getClientIp(),
                 (string) $request->headers->get('User-Agent'),
                 sprintf(
-                    'Changed endDate by renter: %s -> %s (>=12h before start)',
+                    'Najemca zmienił datę zwrotu: %s → %s',
                     $oldEnd->format('Y-m-d'),
                     $newEnd->format('Y-m-d')
                 )
@@ -495,7 +495,7 @@ final class ReservationController extends AbstractController
             $request->getClientIp(),
             (string) $request->headers->get('User-Agent'),
             sprintf(
-                'Requested date change: %s -> %s',
+                'Wniosek o zmianę terminu: %s → %s',
                 $newStart->format('Y-m-d'),
                 $newEnd->format('Y-m-d')
             )
@@ -585,10 +585,10 @@ final class ReservationController extends AbstractController
                 $request->getClientIp(),
                 (string) $request->headers->get('User-Agent'),
                 sprintf(
-                    'Accepted date change: %s -> %s / %s -> %s',
+                    'Przyjęto zmianę terminu z %s – %s na %s – %s',
                     $oldStart->format('Y-m-d'),
-                    $newStart->format('Y-m-d'),
                     $oldEnd->format('Y-m-d'),
+                    $newStart->format('Y-m-d'),
                     $newEnd->format('Y-m-d')
                 )
             );
@@ -648,7 +648,7 @@ final class ReservationController extends AbstractController
             $request->getClientIp(),
             (string) $request->headers->get('User-Agent'),
             sprintf(
-                'Rejected date change request: %s -> %s',
+                'Odrzucono wniosek o zmianę terminu: %s → %s',
                 $changeRequest->getNewStartDate()?->format('Y-m-d') ?? '—',
                 $changeRequest->getNewEndDate()?->format('Y-m-d') ?? '—'
             )
@@ -681,7 +681,7 @@ final class ReservationController extends AbstractController
             $reservation,
             Reservation::STATUS_COMPLETED,
             $this->getUser(),
-            'Completed manually by owner',
+            'Zakończono ręcznie przez właściciela',
             [Reservation::STATUS_ACCEPTED]
         );
 

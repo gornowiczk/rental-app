@@ -268,7 +268,7 @@
                 <td class="label">Okres najmu:</td>
                 <td class="value">
                     {{ reservation.startDate|date('d-m-Y') }} → {{ reservation.endDate|date('d-m-Y') }}
-                    ({{ days }} {{ days == 1 ? 'doba' : (days in [2,3,4] ? 'doby' : 'dób') }})
+                    ({{ include('_partials/_days.html.twig', {days: days}, with_context = false) }})
                 </td>
             </tr>
             <tr>

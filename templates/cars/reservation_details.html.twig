@@ -715,7 +715,7 @@
                         {% if isOwner %}
                             Jako właściciel możesz sprawdzić zajętość terminów dla tego auta.
                         {% else %}
-                            Kliknij i zaznacz zakres (tylko wolne dni)
+                            Kliknij datę odbioru, a potem datę zwrotu (tylko wolne dni)
                         {% endif %}
                     </div>
                     <div id="priceSummary" class="reservation-price-live mt-2 d-none"></div>
@@ -948,14 +948,16 @@
 
                         if (priceEl) {
                             priceEl.classList.remove('d-none');
-                            priceEl.textContent = `${days} ${days === 1 ? 'doba' : (days < 5 ? 'doby' : 'dób')} • ${total.toFixed(2)} zł`;
+                            priceEl.textContent = `${days} ${days === 1 ? 'doba' : ([2, 3, 4].includes(days % 10) && ![12, 13, 14].includes(days % 100) ? 'doby' : 'dób')} • ${total.toFixed(2)} zł`;
                         }
 
                         if (reserveBtn) reserveBtn.disabled = false;
                     } else {
                         startInput.value = '';
                         endInput.value = '';
-                        summaryEl.textContent = 'Kliknij i zaznacz zakres (tylko wolne dni)';
+                        summaryEl.innerHTML = selected.length === 1
+                            ? `Odbiór: <strong>${fmtYMD(selected[0])}</strong>. Wybierz jeszcze datę zwrotu.`
+                            : 'Kliknij datę odbioru, a potem datę zwrotu (tylko wolne dni)';
 
                         if (priceEl) {
                             priceEl.classList.add('d-none');

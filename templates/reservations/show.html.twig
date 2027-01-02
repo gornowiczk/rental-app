@@ -360,6 +360,7 @@
                     </div>
                 </div>
 
+                {% if isRenter or activeChangeRequest or changeRequests is not empty or status in ['completed', 'cancelled', 'rejected'] %}
                 <div class="mb-4">
                     <div class="res-section-title">Zmiana terminu</div>
                     <div class="res-soft-box">
@@ -445,13 +446,14 @@
                                         {{ cr.newStartDate|date('Y-m-d') }} → {{ cr.newEndDate|date('Y-m-d') }}
                                     </div>
                                     <div class="res-timeline-meta">
-                                        {{ cr.createdAt|date('Y-m-d H:i') }} • {{ cr.status }}
+                                        {{ cr.createdAt|date('Y-m-d H:i') }} • {{ {pending: 'oczekuje', accepted: 'przyjęty', rejected: 'odrzucony'}[cr.status]|default(cr.status) }}
                                     </div>
                                 </div>
                             {% endfor %}
                         {% endif %}
                     </div>
                 </div>
+                {% endif %}
 
                 {% if reservation.status == 'cancelled' %}
                     <div class="mb-4">
@@ -483,7 +485,7 @@
                         {{ total|number_format(2, ',', ' ') }} zł
                     </div>
                     <div class="small opacity-75 mt-2">
-                        {{ days }} dób • {{ pricePerDay|number_format(2, ',', ' ') }} zł / doba
+                        {{ include('_partials/_days.html.twig', {days: days}, with_context = false) }} • {{ pricePerDay|number_format(2, ',', ' ') }} zł / doba
                     </div>
                 </div>
 

@@ -429,7 +429,7 @@ class AdminController extends AbstractController
                     'complete' => [Reservation::STATUS_COMPLETED, [Reservation::STATUS_ACCEPTED]],
                 };
 
-                $result = $workflow->changeStatus($r, $newStatus, $this->getUser(), 'Changed by admin (bulk)', $allowedFrom);
+                $result = $workflow->changeStatus($r, $newStatus, $this->getUser(), 'Zmieniono przez administratora (operacja zbiorcza)', $allowedFrom);
                 $result === ReservationStatusChange::Changed ? $changed++ : $skipped++;
                 continue;
             }
@@ -527,7 +527,7 @@ class AdminController extends AbstractController
             return $this->redirectToRoute('admin_reservation_show', ['id' => $reservation->getId()]);
         }
 
-        $result = $workflow->changeStatus($reservation, $status, $this->getUser(), 'Changed by admin');
+        $result = $workflow->changeStatus($reservation, $status, $this->getUser(), 'Zmieniono przez administratora');
 
         if ($result !== ReservationStatusChange::Changed) {
             $this->addFlash('warning', $result === ReservationStatusChange::Collision
@@ -553,7 +553,7 @@ class AdminController extends AbstractController
             $reservation,
             Reservation::STATUS_ACCEPTED,
             $this->getUser(),
-            'Accepted by admin',
+            'Zaakceptowano przez administratora',
             [Reservation::STATUS_PENDING]
         );
 
@@ -581,7 +581,7 @@ class AdminController extends AbstractController
             $reservation,
             Reservation::STATUS_REJECTED,
             $this->getUser(),
-            'Rejected by admin',
+            'Odrzucono przez administratora',
             [Reservation::STATUS_PENDING]
         );
 

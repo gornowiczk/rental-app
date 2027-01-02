@@ -207,9 +207,22 @@
         background: #f8fbff;
     }
 
-    .invoice-choice-row .form-check-input {
-        margin-top: .15rem;
-        margin-right: .55rem;
+    .invoice-choice-row .form-check {
+        padding-left: 2.6rem;
+        cursor: pointer;
+    }
+
+    .page-card .form-check-input {
+        border: 2px solid #64748b;
+    }
+
+    .page-card .form-check-input:checked {
+        border-color: #0d6efd;
+    }
+
+    .page-card label.required::after {
+        content: ' *';
+        color: #dc2626;
     }
 
     .invoice-choice-row .form-check-label {
@@ -316,7 +329,7 @@
 
                         <div class="badge-row">
                             <span class="soft-badge">📆 {{ startDate }} → {{ endDate }}</span>
-                            <span class="soft-badge">🕒 {{ days }} dób</span>
+                            <span class="soft-badge">🕒 {{ include('_partials/_days.html.twig', {days: days}, with_context = false) }}</span>
                             <span class="soft-badge green-badge">💰 {{ total|number_format(2, ',', ' ') }} zł</span>
                         </div>
                     </div>

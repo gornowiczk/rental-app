@@ -16,8 +16,28 @@
             {% set oldStatus = log.oldStatus is defined ? log.oldStatus : null %}
             {% set newStatus = log.newStatus is defined ? log.newStatus : null %}
             {% set changedAt = log.changedAt is defined ? log.changedAt : (log.createdAt is defined ? log.createdAt : null) %}
-            {% set actor = log.user is defined and log.user ? log.user.email : 'System' %}
-            {% set note = log.note is defined ? log.note : null %}
+            {% set actor = log.actor %}
+            {% set actorName = actor is null ? 'System'
+                : (actor.id == log.reservation.user.id ? 'Najemca: ' ~ actor.fullName
+                : (log.reservation.car.owner and actor.id == log.reservation.car.owner.id ? 'Właściciel: ' ~ actor.fullName : 'Administrator')) %}
+            {# wpisy sprzed tłumaczenia mają w bazie angielskie opisy #}
+            {% set note = log.note ? log.note|replace({
+                'Reservation created': 'Złożono rezerwację',
+                'Accepted by owner': 'Zaakceptowano przez właściciela',
+                'Rejected by owner': 'Odrzucono przez właściciela',
+                'Cancelled by renter (>=24h before start)': 'Anulowano przez najemcę',
+                'Completed manually by owner': 'Zakończono ręcznie przez właściciela',
+                'Changed endDate by renter': 'Najemca zmienił datę zwrotu',
+                ' (>=12h before start)': '',
+                'Requested date change': 'Wniosek o zmianę terminu',
+                'Accepted date change': 'Przyjęto zmianę terminu',
+                'Rejected date change request': 'Odrzucono wniosek o zmianę terminu',
+                'Changed by admin (bulk)': 'Zmieniono przez administratora (operacja zbiorcza)',
+                'Changed by admin': 'Zmieniono przez administratora',
+                'Accepted by admin': 'Zaakceptowano przez administratora',
+                'Rejected by admin': 'Odrzucono przez administratora',
+                ' -> ': ' → ',
+            }) : null %}
 
             <div class="res-soft-box">
                 <div class="fw-bold mb-1">
@@ -34,11 +54,13 @@
                     {% else %}
                         Brak daty
                     {% endif %}
-                    • {{ actor }}
+                    • {{ actorName }}{% if show_email|default(false) and actor %} ({{ actor.email }}){% endif %}
                 </div>
 
                 <div class="small">
-                    {% if oldStatus and newStatus %}
+                    {% if oldStatus and oldStatus == newStatus %}
+                        Status bez zmian.
+                    {% elseif oldStatus and newStatus %}
                         Status zmieniono z
                         <strong>{{ statusLabels[oldStatus]|default(oldStatus) }}</strong>
                         na
